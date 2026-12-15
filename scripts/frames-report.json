@@ -1,0 +1,46 @@
+﻿{
+    "hero":  {
+                 "clips":  [
+                               {
+                                   "clip":  "clip1.mp4",
+                                   "desktopStart":  1,
+                                   "desktopFrames":  48
+                               },
+                               {
+                                   "clip":  "clip2.mp4",
+                                   "desktopStart":  49,
+                                   "desktopFrames":  48
+                               },
+                               {
+                                   "clip":  "clip3.mp4",
+                                   "desktopStart":  97,
+                                   "desktopFrames":  48
+                               },
+                               {
+                                   "clip":  "clip4.mp4",
+                                   "desktopStart":  145,
+                                   "desktopFrames":  48
+                               }
+                           ],
+                 "desktop":  {
+                                 "frames":  192,
+                                 "sizeMB":  16.53
+                             },
+                 "mobile":  {
+                                "frames":  192,
+                                "sizeMB":  4.96
+                            }
+             },
+    "generatedAt":  "2026-07-01T11:19:37",
+    "fps":  12,
+    "intro":  {
+                  "desktop":  {
+                                  "frames":  0,
+                                  "sizeMB":  0.94
+                              },
+                  "mobile":  {
+                                 "frames":  0,
+                                 "sizeMB":  0.35
+                             }
+              }
+}

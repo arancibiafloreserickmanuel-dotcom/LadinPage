@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@theme {
+  /* === PALETA 70/20/7/3 === */
+  /* 70% — fondos principales */
+  --color-space: #0a0a0f;
+  --color-deep: #111420;
+
+  /* 20% — superficies, bordes, elementos secundarios */
+  --color-atmosphere: #1d6fee;
+
+  /* 7% — acentos, highlights */
+  --color-cosmic: #7c3aed;
+
+  /* 3% — extras puntuales */
+  --color-soft-white: #f8fafc;
+  --color-silver-mist: #94a3b8;
+
+  /* === GLASS (backgrounds con opacidad) === */
+  --color-glass-5: color-mix(in srgb, white 5%, transparent);
+  --color-glass-8: color-mix(in srgb, white 8%, transparent);
+  --color-glass-12: color-mix(in srgb, white 12%, transparent);
+
+  /* === SHADOWS GLOW === */
+  --shadow-glow-atmosphere: 0 0 20px rgba(29, 111, 238, 0.45), 0 0 60px rgba(29, 111, 238, 0.2);
+  --shadow-glow-cosmic: 0 0 20px rgba(124, 58, 237, 0.45), 0 0 60px rgba(124, 58, 237, 0.2);
+  --shadow-glow-soft: 0 0 15px rgba(248, 250, 252, 0.08), 0 0 40px rgba(248, 250, 252, 0.04);
+
+  /* === TIPOGRAFÍA === */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+
+  /* === BORDER RADIUS === */
+  --radius-card: 16px;
+  --radius-button: 8px;
+}
+
+/* Base */
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background-color: #0a0a0f;
+  color: #f8fafc;
+  scroll-behavior: auto; /* Lenis maneja el smooth scroll */
+  /* El sitio es 100% diseño custom (glass, glow, paleta propia) — con
+     "forced-colors" activo (alto contraste de Windows) el navegador
+     sobreescribe fondos y texto con los colores del sistema, dejando
+     botones y labels con texto invisible o de bajísimo contraste sobre
+     el fondo custom. `none` respeta nuestros colores en vez del override;
+     se hereda a todo el árbol. */
+  forced-color-adjust: none;
+}
+
+body {
+  background-color: #0a0a0f;
+  color: #f8fafc;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Foco visible accesible */
+:focus-visible {
+  outline: 2px solid #1d6fee;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Scrollbar mínima */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111420;
+}
+::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 3px;
+}
+
+/* Page-entry fade from black */
+@keyframes fadeFromBlack {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fade-from-black {
+  animation: fadeFromBlack 0.6s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-from-black { animation: none; }
+}
+
+/* Title glow — "letra viva" */
+.word-outer {
+  overflow: hidden;
+  display: inline-block;
+  margin-right: 0.35em;
+  background: transparent !important;
+}
+
+.word-inner {
+  display: inline-block;
+  background: transparent !important;
+  opacity: 0;
+  transform: translateY(90px);
+  will-change: transform, opacity;
+  /* SIN text-shadow aquí — se añade después de animar */
+}
+
+.word-inner.is-visible {
+  animation: letterGlow 3s ease-in-out infinite;
+}
+
+@keyframes letterGlow {
+  0%, 100% {
+    text-shadow:
+      0 0 20px rgba(245,247,250,0.9),
+      0 0 40px rgba(245,247,250,0.6),
+      0 0 80px rgba(245,247,250,0.35),
+      0 0 120px rgba(245,247,250,0.15);
+  }
+  50% {
+    text-shadow:
+      0 0 35px rgba(245,247,250,1),
+      0 0 70px rgba(245,247,250,0.85),
+      0 0 110px rgba(245,247,250,0.55),
+      0 0 180px rgba(245,247,250,0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-inner.is-visible { animation: none; }
+  .word-inner  { transform: none !important; opacity: 1 !important; }
+}
+
+/* Pricing (F5) — partículas sutiles */
+@keyframes particleFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50%      { transform: translateY(-14px); opacity: 0.15; }
+}
+.pricing-particle {
+  position:     absolute;
+  border-radius: 999px;
+  background:   #F5F7FA;
+  animation:    particleFloat 6s ease-in-out infinite;
+}
+
+/* Pricing (F5) — el precio se revela en hover de la tarjeta */
+.pricing-price {
+  position:  relative;
+  overflow:  hidden;
+  filter:    blur(8px);
+  opacity:   0.3;
+  transition: filter 0.4s ease, opacity 0.4s ease;
+}
+.pricing-card:hover .pricing-price {
+  filter:  blur(0px);
+  opacity: 1;
+}
+.pricing-price::after {
+  content:    '';
+  position:   absolute;
+  inset:      0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+  transform:  translateX(-120%);
+  pointer-events: none;
+}
+.pricing-card:hover .pricing-price::after {
+  animation: priceSweep 0.9s ease-out;
+}
+@keyframes priceSweep {
+  from { transform: translateX(-120%); }
+  to   { transform: translateX(120%); }
+}
+
+/* Pricing (F5) — acordeón FAQ, slide down con max-height */
+.faq-answer {
+  max-height: 0;
+  overflow:   hidden;
+  transition: max-height 0.35s ease;
+}
+.faq-item.open .faq-answer {
+  max-height: 300px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pricing-particle { animation: none; }
+  .pricing-price { filter: none; opacity: 1; }
+  .pricing-card:hover .pricing-price::after { animation: none; }
+}
+
+/* F4 (corrección) — descripción del negocio se aclara al entrar al viewport */
+.business-description {
+  opacity: 0.2;
+  transition: opacity 1.4s ease-out;
+}
+.business-description.is-readable {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .business-description { opacity: 1; transition: none; }
+}
+
+/* F4 (corrección) — descripción del negocio se ilumina línea por línea al leer */
+.reading-line.is-reading {
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-line { opacity: 1 !important; transition: none !important; }
+}

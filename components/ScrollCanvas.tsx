@@ -1,0 +1,168 @@
+'use client'
+
+import { useRef, useEffect, useCallback } from 'react'
+import { useMotionPreferences } from '@/lib/motion'
+
+interface ScrollCanvasProps {
+  desktopDir: string
+  mobileDir: string
+  totalFrames: number
+  /** CSS height of the scroll container, e.g. '300vh' */
+  scrollHeight: string
+  /** Cuántos frames precargar de entrada (el resto se carga bajo demanda mientras se scrollea) */
+  initialPreloadCount?: number
+  onProgress?: (p: number) => void
+  children?: React.ReactNode
+}
+
+export default function ScrollCanvas({
+  desktopDir,
+  mobileDir,
+  totalFrames,
+  scrollHeight,
+  initialPreloadCount = 30,
+  onProgress,
+  children,
+}: ScrollCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const canvasRef    = useRef<HTMLCanvasElement>(null)
+  const cache        = useRef(new Map<number, HTMLImageElement>())
+  const rafRef       = useRef(0)
+  const dirRef       = useRef(desktopDir)
+  const onProgressRef = useRef(onProgress)
+  const reducedRef   = useRef(false)
+
+  const { reduceMotion, lowPerformance } = useMotionPreferences()
+
+  // Keep refs fresh without re-triggering rAF effect
+  useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
+  useEffect(() => { reducedRef.current = reduceMotion || lowPerformance }, [reduceMotion, lowPerformance])
+
+  // Mobile / desktop dir switch
+  useEffect(() => {
+    const pick = () => {
+      dirRef.current = window.innerWidth < 768 ? mobileDir : desktopDir
+    }
+    pick()
+    window.addEventListener('resize', pick)
+    return () => window.removeEventListener('resize', pick)
+  }, [desktopDir, mobileDir])
+
+  // Sync canvas buffer size to viewport (no DPR — F7 optimization)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const resize = () => {
+      canvas.width  = window.innerWidth
+      canvas.height = window.innerHeight
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
+
+  // Draw a single frame with cover-fill scaling
+  const drawFrame = useCallback((idx: number) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const img = cache.current.get(idx)
+    if (!img?.complete || !img.naturalWidth) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const { width: cw, height: ch } = canvas
+    const { naturalWidth: iw, naturalHeight: ih } = img
+    const s  = Math.max(cw / iw, ch / ih)
+    const dw = iw * s
+    const dh = ih * s
+    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh)
+  }, [])
+
+  // Carga un frame individual si todavía no está en cache (bajo demanda)
+  const ensureFrameLoaded = useCallback((idx: number) => {
+    if (cache.current.has(idx)) return
+    const img = new Image()
+    img.src = `${dirRef.current}/f_${String(idx).padStart(4, '0')}.webp`
+    cache.current.set(idx, img)
+  }, [])
+
+  // Precarga SOLO los primeros `initialPreloadCount` frames — el resto se
+  // carga progresivamente durante el scroll (ver lookahead en el loop de rAF).
+  const preload = useCallback(() => {
+    const count = Math.min(initialPreloadCount, totalFrames)
+    for (let i = 1; i <= count; i++) ensureFrameLoaded(i)
+  }, [totalFrames, initialPreloadCount, ensureFrameLoaded])
+
+  // IntersectionObserver: start loading when section is 200px away
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { preload(); obs.disconnect() } },
+      { rootMargin: '200px' }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [preload])
+
+  // rAF draw loop — reads Lenis-lerped scroll via getBoundingClientRect
+  // Falls back to setTimeout(16ms) in hidden/background tabs for testing
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    let timerId: ReturnType<typeof setTimeout> | null = null
+
+    const schedule = (fn: () => void) => {
+      if (document.hidden) {
+        timerId = setTimeout(fn, 16)
+      } else {
+        rafRef.current = requestAnimationFrame(fn)
+      }
+    }
+
+    const loop = () => {
+      if (reducedRef.current) {
+        const midIdx = Math.ceil(totalFrames / 2)
+        ensureFrameLoaded(midIdx)
+        drawFrame(midIdx)
+        return
+      }
+
+      const rect       = container.getBoundingClientRect()
+      const scrollable = container.offsetHeight - window.innerHeight
+
+      if (scrollable > 0) {
+        const p = Math.max(0, Math.min(1, -rect.top / scrollable))
+        onProgressRef.current?.(p)
+        const idx = Math.max(1, Math.min(totalFrames, Math.round(p * (totalFrames - 1)) + 1))
+        // Carga bajo demanda: el frame actual + una pequeña ventana adelante,
+        // para que un scroll rápido no se encuentre con frames sin cargar.
+        for (let j = idx; j <= Math.min(totalFrames, idx + 8); j++) ensureFrameLoaded(j)
+        drawFrame(idx)
+      }
+
+      schedule(loop)
+    }
+
+    schedule(loop)
+    return () => {
+      cancelAnimationFrame(rafRef.current)
+      if (timerId !== null) clearTimeout(timerId)
+    }
+  }, [totalFrames, drawFrame, ensureFrameLoaded])
+
+  return (
+    <div ref={containerRef} style={{ height: scrollHeight }} className="relative">
+      {/* Sticky viewport — pins canvas while user scrolls through container height */}
+      <div className="sticky top-0 h-screen overflow-hidden bg-space">
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full"
+          aria-hidden="true"
+        />
+        {/* Overlay content (text, CTA, fade layers) */}
+        {children}
+      </div>
+    </div>
+  )
+}
