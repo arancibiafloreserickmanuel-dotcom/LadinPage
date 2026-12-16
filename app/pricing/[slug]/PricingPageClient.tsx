@@ -58,7 +58,7 @@ export default function PricingPageClient({ category, slug }: Props) {
   // paint, así que combinado con `ready` (visibility:hidden en el <main>)
   // la página nunca llega a pintarse en la posición heredada.
   useLayoutEffect(() => {
-    document.body.style.backgroundColor = '#0A0A0F'
+    document.body.style.backgroundColor = '#f0f1fa'
 
     const isReturning = sessionStorage.getItem('isReturning')
     if (isReturning) {
@@ -111,24 +111,11 @@ export default function PricingPageClient({ category, slug }: Props) {
         y: 0, opacity: 1,
         duration: 1.0, ease: 'power3.out', stagger: 0.16,
         onComplete: () => {
-          words.forEach((el, i) => {
+          words.forEach((el) => {
             const outer = el.parentElement
             if (outer) outer.style.overflow = 'visible'
 
-            setTimeout(() => {
-              el.style.transition = 'text-shadow 1.2s ease-out'
-              el.style.textShadow = `
-                0 0 20px rgba(245,247,250,0.9),
-                0 0 40px rgba(245,247,250,0.6),
-                0 0 80px rgba(245,247,250,0.35),
-                0 0 120px rgba(245,247,250,0.15)
-              `
-              setTimeout(() => {
-                el.classList.add('is-visible')
-                el.style.transition = ''
-                el.style.textShadow = ''
-              }, 1200)
-            }, i * 200)
+            el.classList.add('is-visible')
           })
         },
       })
@@ -198,8 +185,8 @@ export default function PricingPageClient({ category, slug }: Props) {
 
   if (!category) {
     return (
-      <main className="bg-space min-h-screen flex items-center justify-center fade-from-black">
-        <p style={{ color: '#B8C1CC' }}>Categoría no encontrada.</p>
+      <main className="bg-lavender-mist min-h-screen flex items-center justify-center fade-from-black">
+        <p style={{ color: '#6b6f7b' }}>Categoría no encontrada.</p>
       </main>
     )
   }
@@ -213,8 +200,8 @@ export default function PricingPageClient({ category, slug }: Props) {
         position:   'relative',
         overflow:   'hidden',
         minHeight:  '100vh',
-        color:      '#F5F7FA',
-        background: 'linear-gradient(180deg, #0A0A0F 0%, #0d1117 40%, #0A0A0F 100%)',
+        color:      '#000000',
+        background: '#f0f1fa',
         visibility: ready ? 'visible' : 'hidden',
       }}
     >
@@ -235,7 +222,7 @@ export default function PricingPageClient({ category, slug }: Props) {
         <div style={{ textAlign: 'center', marginBottom: '8vh' }}>
           <p
             className="font-display"
-            style={{ fontWeight: 200, fontSize: 'clamp(1rem, 2vw, 1.5rem)', color: '#B8C1CC', marginBottom: '0.75rem' }}
+            style={{ fontWeight: 400, fontSize: 'clamp(1rem, 2vw, 1.5rem)', color: '#6b6f7b', marginBottom: '0.75rem' }}
           >
             {category.name}
           </p>
@@ -243,7 +230,7 @@ export default function PricingPageClient({ category, slug }: Props) {
             ref={titleRef}
             aria-label={pricingCopy.title}
             className="font-display"
-            style={{ fontWeight: 200, fontSize: 'clamp(2.5rem, 5vw, 5rem)', color: '#f8fafc', lineHeight: 1.15, margin: 0 }}
+            style={{ fontWeight: 400, fontSize: 'clamp(2.5rem, 5vw, 5rem)', color: '#000000', lineHeight: 1.15, margin: 0 }}
           >
             {titleWords.map((word, i) => (
               <span key={i} className="word-outer">
@@ -251,7 +238,7 @@ export default function PricingPageClient({ category, slug }: Props) {
               </span>
             ))}
           </h1>
-          <p style={{ color: '#94a3b8', marginTop: '1.5rem', fontSize: '1rem' }}>
+          <p style={{ color: '#6b6f7b', marginTop: '1.5rem', fontSize: '1rem' }}>
             {pricingCopy.subtitle}
           </p>
 
@@ -264,11 +251,9 @@ export default function PricingPageClient({ category, slug }: Props) {
               gap:          '6px',
               marginTop:    '2.5rem',
               padding:      '6px',
-              borderRadius: '999px',
-              background:   'rgba(255,255,255,0.04)',
-              border:       '1px solid rgba(255,255,255,0.08)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
+              borderRadius: '87.5px',
+              background:   '#ffffff',
+              border:       '1px solid #e4e6ef',
             }}
           >
             {(Object.keys(pricingCopy.branchTabs) as PricingBranch[]).map((key) => {
@@ -281,14 +266,14 @@ export default function PricingPageClient({ category, slug }: Props) {
                   onClick={() => setBranch(key)}
                   style={{
                     padding:      '0.55rem 1.6rem',
-                    borderRadius: '999px',
+                    borderRadius: '87.5px',
                     border:       'none',
                     fontSize:     '0.9rem',
                     fontWeight:   isActive ? 500 : 400,
                     cursor:       'pointer',
-                    background:   isActive ? 'var(--color-atmosphere)' : 'transparent',
-                    color:        isActive ? '#F5F7FA' : '#94a3b8',
-                    boxShadow:    isActive ? 'var(--shadow-glow-atmosphere)' : 'none',
+                    background:   isActive ? '#000000' : 'transparent',
+                    color:        isActive ? '#ffffff' : '#6b6f7b',
+                    boxShadow:    'none',
                     transition:   'background 200ms ease, color 200ms ease, box-shadow 200ms ease',
                   }}
                 >
@@ -323,15 +308,11 @@ export default function PricingPageClient({ category, slug }: Props) {
                 className="pricing-card"
                 style={{
                   position:       'relative',
-                  background:     'rgba(255,255,255,0.04)',
-                  border:         plan.highlight ? '1px solid rgba(29,111,238,0.4)' : '1px solid rgba(255,255,255,0.08)',
-                  borderRadius:   '20px',
+                  background:     '#ffffff',
+                  border:         plan.highlight ? '1px solid #000000' : '1px solid #e4e6ef',
+                  borderRadius: '15px',
                   padding:        plan.highlight ? '48px 32px' : '40px 32px',
-                  backdropFilter: 'blur(12px)',
-                  WebkitBackdropFilter: 'blur(12px)',
-                  boxShadow:      plan.highlight
-                    ? (isHovered ? '0 0 60px rgba(29,111,238,0.18)' : '0 0 40px rgba(29,111,238,0.08)')
-                    : 'none',
+                  boxShadow:      'rgba(0,0,0,0.04) 0px 6px 10px 0px, rgba(0,0,0,0.04) 0px 2px 4px 0px',
                   marginTop:      plan.highlight ? '-16px' : 0,
                   transform:      isHovered ? 'translateY(-8px) scale(1.02)' : 'translateY(0) scale(1)',
                   opacity:        isDimmed ? 0.6 : 1,
@@ -346,56 +327,56 @@ export default function PricingPageClient({ category, slug }: Props) {
                       top:           '-14px',
                       left:          '50%',
                       transform:     'translateX(-50%)',
-                      background:    '#0d1117',
-                      border:        '1px solid rgba(29,111,238,0.4)',
-                      color:         '#7BAAFF',
+                      background:    '#f0f1fa',
+                      border:        '1px solid #2b2e3a',
+                      color:         '#000000',
                       fontSize:      '0.7rem',
-                      letterSpacing: '0.08em',
+                      letterSpacing: '-0.02em',
                       textTransform: 'uppercase',
                       padding:       '0.3rem 0.9rem',
-                      borderRadius:  '999px',
+                      borderRadius: '87.5px',
                     }}
                   >
                     {pricingCopy.popularBadge}
                   </span>
                 )}
 
-                <p className="font-display" style={{ color: '#f8fafc', fontWeight: 300, fontSize: '1.4rem', margin: 0 }}>
+                <p className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: '1.4rem', margin: 0 }}>
                   {plan.name}
                 </p>
-                <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '0.5rem', marginBottom: '24px' }}>
+                <p style={{ color: '#6b6f7b', fontSize: '0.85rem', marginTop: '0.5rem', marginBottom: '24px' }}>
                   {plan.description}
                 </p>
 
                 {/* Precio — oculto hasta hover (blur + opacity), con light-sweep */}
                 <div className="pricing-price" style={{ marginBottom: '24px' }}>
                   {plan.price === null ? (
-                    <span className="font-display" style={{ color: '#f8fafc', fontSize: '2rem', fontWeight: 300 }}>
+                    <span className="font-display" style={{ color: '#000000', fontSize: '2rem', fontWeight: 400 }}>
                       {pricingCopy.priceFallback}
                     </span>
                   ) : (
                     <>
                       {plan.pricePrefix && (
-                        <span style={{ color: '#94a3b8', fontSize: '0.85rem', display: 'block', marginBottom: '0.2rem' }}>
+                        <span style={{ color: '#6b6f7b', fontSize: '0.85rem', display: 'block', marginBottom: '0.2rem' }}>
                           {plan.pricePrefix}
                         </span>
                       )}
-                      <span className="font-display" style={{ color: '#f8fafc', fontSize: '2rem', fontWeight: 300 }}>
+                      <span className="font-display" style={{ color: '#000000', fontSize: '2rem', fontWeight: 400 }}>
                         Bs. {plan.price}
                       </span>
                     </>
                   )}
-                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '0.2rem' }}>
+                  <div style={{ color: '#6b6f7b', fontSize: '0.8rem', marginTop: '0.2rem' }}>
                     {plan.period === 'pago único' ? plan.period : `${pricingCopy.periodPrefix} ${plan.period}`}
                   </div>
                 </div>
 
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', margin: '0 0 24px' }} />
+                <div style={{ borderTop: '1px solid #e4e6ef', margin: '0 0 24px' }} />
 
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.65rem', marginBottom: '32px' }}>
                   {plan.features.map((f, fi) => (
-                    <li key={fi} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', color: '#94a3b8', fontSize: '0.88rem' }}>
-                      <span style={{ color: '#1d6fee', flexShrink: 0 }}>✓</span>
+                    <li key={fi} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', color: '#6b6f7b', fontSize: '0.88rem' }}>
+                      <span style={{ color: '#000000', flexShrink: 0 }}>✓</span>
                       {f}
                     </li>
                   ))}
@@ -411,10 +392,10 @@ export default function PricingPageClient({ category, slug }: Props) {
                     style={{
                       width:        '100%',
                       background:   'transparent',
-                      border:       '1px solid rgba(255,255,255,0.4)',
-                      borderRadius: '8px',
+                      border:       '1px solid #e4e6ef',
+                      borderRadius: '18px',
                       padding:      '0.75rem 1.5rem',
-                      color:        '#F5F7FA',
+                      color:        '#000000',
                       fontSize:     '0.95rem',
                       cursor:       'pointer',
                     }}
@@ -434,23 +415,21 @@ export default function PricingPageClient({ category, slug }: Props) {
         <div style={{ textAlign: 'center', maxWidth: '720px', margin: '14vh auto 0' }}>
           <h2
             className="font-display"
-            style={{ fontWeight: 200, fontSize: 'clamp(1.75rem, 3.5vw, 2.75rem)', color: '#f8fafc', margin: 0 }}
+            style={{ fontWeight: 400, fontSize: 'clamp(1.75rem, 3.5vw, 2.75rem)', color: '#000000', margin: 0 }}
           >
             {pricingAiCopy.title}
           </h2>
-          <p style={{ color: '#94a3b8', marginTop: '1rem', fontSize: '1rem', lineHeight: 1.6 }}>
+          <p style={{ color: '#6b6f7b', marginTop: '1rem', fontSize: '1rem', lineHeight: 1.6 }}>
             {pricingAiCopy.subtitle}
           </p>
           <div
             style={{
               marginTop:      '3rem',
               padding:        '4rem 2rem',
-              borderRadius:   '20px',
-              background:     'rgba(255,255,255,0.04)',
-              border:         '1px solid rgba(255,255,255,0.08)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              color:          '#94a3b8',
+              borderRadius: '15px',
+              background:     '#ffffff',
+              border:         '1px solid #e4e6ef',
+              color:          '#6b6f7b',
               fontSize:       '0.95rem',
             }}
           >
@@ -468,11 +447,11 @@ export default function PricingPageClient({ category, slug }: Props) {
         <div id="pricing-cta" style={{ textAlign: 'center', marginTop: '14vh' }}>
           <h2
             className="font-display"
-            style={{ fontWeight: 200, fontSize: 'clamp(2rem, 4vw, 3.5rem)', color: '#f8fafc', margin: 0 }}
+            style={{ fontWeight: 400, fontSize: 'clamp(2rem, 4vw, 3.5rem)', color: '#000000', margin: 0 }}
           >
             {pricingCopy.ctaTitle}
           </h2>
-          <p style={{ color: '#94a3b8', marginTop: '1rem', fontSize: '1rem' }}>
+          <p style={{ color: '#6b6f7b', marginTop: '1rem', fontSize: '1rem' }}>
             {pricingCopy.ctaSubtitle}
           </p>
           <div style={{ marginTop: '2rem' }}>
@@ -486,7 +465,7 @@ export default function PricingPageClient({ category, slug }: Props) {
               style={{
                 background: 'transparent',
                 border:     'none',
-                color:      '#B8C1CC',
+                color:      '#6b6f7b',
                 fontSize:   '0.85rem',
                 cursor:     'pointer',
               }}

@@ -9,7 +9,7 @@ export default function FAQSection() {
     <section
       id="faq"
       aria-label="Preguntas frecuentes"
-      style={{ backgroundColor: '#0A0A0F', padding: '15vh 8vw' }}
+      style={{ backgroundColor: '#f0f1fa', padding: '15vh 8vw' }}
     >
       <div style={{ marginBottom: '8vh' }}>
         <GlowTitle text={faqTitle} />

@@ -24,7 +24,7 @@ export default function FAQAccordion({ items }: FAQAccordionProps) {
           <div
             key={i}
             className={`faq-item${isOpen ? ' open' : ''}`}
-            style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+            style={{ borderBottom: '1px solid #e4e6ef' }}
           >
             <button
               onClick={() => setOpenIndex(isOpen ? null : i)}
@@ -36,17 +36,18 @@ export default function FAQAccordion({ items }: FAQAccordionProps) {
                 background:     'transparent',
                 border:         'none',
                 padding:        '1.25rem 0',
-                color:          '#F5F7FA',
-                fontSize:       '1rem',
+                color:          '#000000',
+                fontSize:       '1.25rem',
+                fontWeight:     500,
                 textAlign:      'left',
                 cursor:         'pointer',
               }}
             >
               {item.q}
-              <span style={{ color: '#94a3b8', marginLeft: '1rem', flexShrink: 0 }}>{isOpen ? '−' : '+'}</span>
+              <span style={{ color: '#6b6f7b', marginLeft: '1rem', flexShrink: 0 }}>{isOpen ? '−' : '+'}</span>
             </button>
             <div className="faq-answer">
-              <p style={{ color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.6, paddingBottom: '1.25rem', margin: 0 }}>
+              <p style={{ color: '#6b6f7b', fontSize: '0.9rem', lineHeight: 1.6, paddingBottom: '1.25rem', margin: 0 }}>
                 {item.a}
               </p>
             </div>

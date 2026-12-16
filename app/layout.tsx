@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import './globals.css'
 import SmoothScrollProvider from '@/components/SmoothScrollProvider'
 import Navbar from '@/components/ui/Navbar'
@@ -9,13 +9,7 @@ import { seoCopy } from '@/content/copy'
 const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
-  display: 'swap',
-})
-
-const spaceGrotesk = Space_Grotesk({
-  variable: '--font-space-grotesk',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
+  weight: ['400', '500'],
   display: 'swap',
 })
 
@@ -28,7 +22,7 @@ export const metadata: Metadata = {
     title: seoCopy.title,
     description: seoCopy.description,
     images: [{ url: seoCopy.image }],
-    locale: 'es_BO',
+    locale: 'es_ES',
     type: 'website',
   },
   twitter: {
@@ -45,7 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${spaceGrotesk.variable}`}
+      className={inter.variable}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: `

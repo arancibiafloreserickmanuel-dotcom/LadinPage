@@ -50,26 +50,10 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
             y: 0, opacity: 1,
             duration: 1.0, ease: 'power3.out', stagger: 0.16,
             onComplete: () => {
-              words.forEach((el, i) => {
+              words.forEach((el) => {
                 const outer = el.parentElement
                 if (outer) outer.style.overflow = 'visible'
-
-                // El glow sube progresivamente con delay por palabra
-                setTimeout(() => {
-                  el.style.transition = 'text-shadow 1.2s ease-out'
-                  el.style.textShadow = `
-                    0 0 20px rgba(245,247,250,0.9),
-                    0 0 40px rgba(245,247,250,0.6),
-                    0 0 80px rgba(245,247,250,0.35),
-                    0 0 120px rgba(245,247,250,0.15)
-                  `
-                  // Después de llegar, activar el pulso continuo
-                  setTimeout(() => {
-                    el.classList.add('is-visible')
-                    el.style.transition = ''
-                    el.style.textShadow = ''
-                  }, 1200)
-                }, i * 200)
+                el.classList.add('is-visible')
               })
             },
           })
@@ -151,7 +135,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
       left: ${rect.left}px;
       width: ${rect.width}px;
       height: ${rect.height}px;
-      border-radius: 16px;
+      border-radius: 100px;
       overflow: hidden;
       z-index: 9999;
       pointer-events: none;
@@ -206,7 +190,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
       ref={sectionRef}
       id="categories-section"
       aria-label="Categorías de negocios"
-      style={{ backgroundColor: '#0A0A0F', paddingTop: '15vh', opacity: 1 }}
+      style={{ backgroundColor: '#f0f1fa', paddingTop: '15vh', opacity: 1 }}
     >
       {/* ── Title — texto puro, glow vivo, emerge de abajo al scroll ──── */}
       <div className="pb-20 px-6 text-center">
@@ -217,10 +201,11 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
           style={{
             margin:        0,
             padding:       0,
-            fontWeight:    200,
+            fontWeight: 400,
             fontSize:      'clamp(2.75rem, 7vw, 7rem)',
-            letterSpacing: '0.2em',
-            lineHeight:    1.2,
+            letterSpacing: '-0.04em',
+            lineHeight:    1,
+            color:         '#000000',
           }}
         >
           {titleWords.map((word, i) => (
@@ -234,7 +219,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
       {/* ── Cards grid — 480px altura, 64px gap, 8vw padding, max 1500px ── */}
       <div
         className="grid grid-cols-1 sm:grid-cols-2 max-w-[1500px] mx-auto pb-24"
-        style={{ gap: '64px', paddingLeft: 'max(24px, 8vw)', paddingRight: 'max(24px, 8vw)' }}
+        style={{ gap: '72px 32px', paddingLeft: 'max(24px, 8vw)', paddingRight: 'max(24px, 8vw)' }}
       >
         {categories.map((cat) => {
           return (
@@ -258,8 +243,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
                 ref={(el) => { cardRefs.current[cat.id] = el }}
                 className="relative overflow-hidden h-[280px] sm:h-[480px] w-full"
                 style={{
-                  borderRadius: '16px',
-                  border:       '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '100px',
                 }}
               >
                 {cat.portada && (
@@ -275,15 +259,15 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
               </div>
 
               {/* Nombre e info DEBAJO de la imagen */}
-              <div style={{ paddingTop: '16px', paddingLeft: '4px' }}>
+              <div style={{ paddingTop: '16px', paddingLeft: '24px' }}>
                 <p
                   className="font-display"
-                  style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.1rem, 1.8vw, 1.5rem)', lineHeight: 1.2, margin: 0 }}
+                  style={{ color: '#000000', fontWeight: 500, fontSize: 'clamp(1.1rem, 1.8vw, 1.5rem)', lineHeight: 1.2, margin: 0 }}
                 >
                   {cat.name}
                 </p>
                 <p
-                  style={{ color: '#B8C1CC', fontSize: '0.8rem', fontWeight: 400, marginTop: '0.3rem', letterSpacing: '0.05em' }}
+                  style={{ color: '#6b6f7b', fontSize: '0.8rem', fontWeight: 400, marginTop: '0.3rem', letterSpacing: '-0.02em' }}
                 >
                   {cat.businesses.length} soluciones
                 </p>

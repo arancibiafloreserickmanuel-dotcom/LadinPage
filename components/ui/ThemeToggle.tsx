@@ -16,7 +16,7 @@ export default function ThemeToggle() {
     <button
       onClick={() => setDark((d) => !d)}
       aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      className="inline-flex items-center justify-center w-9 h-9 rounded-lg [background:var(--color-glass-8)] border border-white/10 text-silver-mist hover:text-soft-white transition-colors"
+      className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-paper-white border border-haze text-ink hover:opacity-70 transition-opacity"
     >
       {dark ? (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

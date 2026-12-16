@@ -1,84 +1,65 @@
 @import "tailwindcss";
 
 @theme {
-  /* === PALETA 70/20/7/3 === */
-  /* 70% — fondos principales */
-  --color-space: #0a0a0f;
-  --color-deep: #111420;
+  /* === DESIGN.md — Lavender gallery (100% acromático) === */
+  --color-lavender-mist: #f0f1fa;
+  --color-paper-white: #ffffff;
+  --color-ink: #000000;
+  --color-graphite: #2b2e3a;
+  --color-haze: #e4e6ef;
+  --color-slate-hollow: #34393f;
+  --color-muted: #6b6f7b;
 
-  /* 20% — superficies, bordes, elementos secundarios */
-  --color-atmosphere: #1d6fee;
-
-  /* 7% — acentos, highlights */
-  --color-cosmic: #7c3aed;
-
-  /* 3% — extras puntuales */
-  --color-soft-white: #f8fafc;
-  --color-silver-mist: #94a3b8;
-
-  /* === GLASS (backgrounds con opacidad) === */
-  --color-glass-5: color-mix(in srgb, white 5%, transparent);
-  --color-glass-8: color-mix(in srgb, white 8%, transparent);
-  --color-glass-12: color-mix(in srgb, white 12%, transparent);
-
-  /* === SHADOWS GLOW === */
-  --shadow-glow-atmosphere: 0 0 20px rgba(29, 111, 238, 0.45), 0 0 60px rgba(29, 111, 238, 0.2);
-  --shadow-glow-cosmic: 0 0 20px rgba(124, 58, 237, 0.45), 0 0 60px rgba(124, 58, 237, 0.2);
-  --shadow-glow-soft: 0 0 15px rgba(248, 250, 252, 0.08), 0 0 40px rgba(248, 250, 252, 0.04);
-
-  /* === TIPOGRAFÍA === */
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  --font-display: var(--font-inter), system-ui, sans-serif;
 
-  /* === BORDER RADIUS === */
-  --radius-card: 16px;
-  --radius-button: 8px;
+  --radius-sm: 3px;
+  --radius-card: 15px;
+  --radius-input: 18px;
+  --radius-button: 87.5px;
+  --radius-container: 100px;
+
+  --shadow-md: rgba(0, 0, 0, 0.04) 0px 6px 10px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
 }
 
 /* Base */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --page-max-width: 1400px;
+  --section-gap: 72px;
 }
 
 html {
-  background-color: #0a0a0f;
-  color: #f8fafc;
+  background-color: #f0f1fa;
+  color: #000000;
   scroll-behavior: auto; /* Lenis maneja el smooth scroll */
-  /* El sitio es 100% diseño custom (glass, glow, paleta propia) — con
-     "forced-colors" activo (alto contraste de Windows) el navegador
-     sobreescribe fondos y texto con los colores del sistema, dejando
-     botones y labels con texto invisible o de bajísimo contraste sobre
-     el fondo custom. `none` respeta nuestros colores en vez del override;
-     se hereda a todo el árbol. */
   forced-color-adjust: none;
 }
 
 body {
-  background-color: #0a0a0f;
-  color: #f8fafc;
+  background-color: #f0f1fa;
+  color: #000000;
   font-family: var(--font-sans, system-ui, sans-serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
   min-height: 100vh;
   overflow-x: hidden;
 }
 
-/* Foco visible accesible */
+h1, h2, h3, h4 { font-weight: 400; letter-spacing: -0.02em; }
+b, strong { font-weight: 500; }
+
+/* Foco visible accesible — negro, sin color de marca */
 :focus-visible {
-  outline: 2px solid #1d6fee;
+  outline: 2px solid #000000;
   outline-offset: 3px;
   border-radius: 4px;
 }
 
 /* Scrollbar mínima */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #111420;
-}
-::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 3px;
-}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f0f1fa; }
+::-webkit-scrollbar-thumb { background: #2b2e3a; border-radius: 3px; }
 
 /* Page-entry fade from black */
 @keyframes fadeFromBlack {
@@ -92,46 +73,22 @@ body {
   .fade-from-black { animation: none; }
 }
 
-/* Title glow — "letra viva" */
+/* Título por palabras — solo aparición, sin glow */
 .word-outer {
   overflow: hidden;
   display: inline-block;
-  margin-right: 0.35em;
+  margin-right: 0.3em;
   background: transparent !important;
 }
-
 .word-inner {
   display: inline-block;
   background: transparent !important;
   opacity: 0;
   transform: translateY(90px);
   will-change: transform, opacity;
-  /* SIN text-shadow aquí — se añade después de animar */
-}
-
-.word-inner.is-visible {
-  animation: letterGlow 3s ease-in-out infinite;
-}
-
-@keyframes letterGlow {
-  0%, 100% {
-    text-shadow:
-      0 0 20px rgba(245,247,250,0.9),
-      0 0 40px rgba(245,247,250,0.6),
-      0 0 80px rgba(245,247,250,0.35),
-      0 0 120px rgba(245,247,250,0.15);
-  }
-  50% {
-    text-shadow:
-      0 0 35px rgba(245,247,250,1),
-      0 0 70px rgba(245,247,250,0.85),
-      0 0 110px rgba(245,247,250,0.55),
-      0 0 180px rgba(245,247,250,0.3);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word-inner.is-visible { animation: none; }
   .word-inner  { transform: none !important; opacity: 1 !important; }
 }
 
@@ -143,7 +100,7 @@ body {
 .pricing-particle {
   position:     absolute;
   border-radius: 999px;
-  background:   #F5F7FA;
+  background:   #2b2e3a;
   animation:    particleFloat 6s ease-in-out infinite;
 }
 
@@ -163,7 +120,7 @@ body {
   content:    '';
   position:   absolute;
   inset:      0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.6) 50%, transparent 70%);
   transform:  translateX(-120%);
   pointer-events: none;
 }
@@ -210,4 +167,169 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .reading-line { opacity: 1 !important; transition: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Efecto Goey — botones negros (ver ANIMACIONES.md)
+   Píldora negra que se "derrite" con el cursor; variante amarillo + azul.
+   --mask = color del lienzo detrás del botón (lavanda por defecto; #ffffff
+   cuando el botón está sobre una tarjeta blanca).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.goey {
+  --elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --r: 0.3rem;                         /* "rem" del efecto original, a escala de botón */
+  --i: calc(2 * var(--r));             /* margen entre la caja del botón y la píldora negra */
+  --pad: 0.15rem;
+  --x: 0px;
+  --y: 0px;
+  --t: rgba(255, 255, 255, 0.001);
+  --lightest: #ffd986;                 /* amarillo */
+  --light: #fdbb2d;
+  --dark: #b21f1f;
+  --darkest: #1a2a6c;                  /* azul */
+  --mask: #f0f1fa;
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  padding: var(--pad);
+  margin: calc(-1 * (var(--i) + var(--pad)));
+  mix-blend-mode: darken;
+  z-index: 1;
+  vertical-align: middle;
+}
+.goey:hover { z-index: 2; }
+.goey--block {
+  display: flex;
+  width: calc(100% + 2 * (var(--i) + var(--pad)));
+}
+.goey--block .goey__inner,
+.goey--block .goey__btn { width: 100%; }
+.goey--disabled { opacity: 0.5; pointer-events: none; }
+
+.goey__inner {
+  display: inline-block;
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+  box-shadow: 0 0 0 500vmin var(--mask);
+}
+/* Luz de color que sigue al cursor, visible solo sobre la píldora negra (blend lighten) */
+.goey__inner::before {
+  content: "";
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  top: 0;
+  left: 0;
+  filter: blur(1px) brightness(0);
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.25) 0%, var(--t) 20%),
+    radial-gradient(circle at center, var(--lightest), var(--light) 5%, var(--dark) 30%, var(--darkest) 50%),
+    var(--darkest);
+  background-size: 0 0, 0 0, 100%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  mix-blend-mode: lighten;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
+  transition: transform 0.5s var(--elastic), background-size 0.25s ease-in-out, filter 0.5s ease-in-out;
+}
+.goey__inner:hover::before {
+  filter: blur(1px) brightness(1);
+  background-size: 0 0, 100% 100%, 100%;
+}
+.goey__inner:hover:active::before {
+  background-size: 35% 60%, 100% 100%, 100%;
+}
+
+.goey__btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(var(--i) + var(--py, 14px)) calc(var(--i) + var(--px, 24px));
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--fs, 0.8125rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.goey__btn:active { cursor: grab; }
+
+/* Masa de "gooey": fondo blanco + píldora negra + gotas, con blur y contraste */
+.goey__blob {
+  position: absolute;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  background: #ffffff;
+  filter: blur(4px) contrast(25);
+  z-index: 1;
+}
+.goey__blob::before,
+.goey__blob::after {
+  content: "";
+  position: absolute;
+  background: #000000;
+}
+.goey__blob::before {
+  width: 15%;
+  aspect-ratio: 1 / 1;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  border-radius: 100%;
+  box-shadow:
+    0 0 0 calc(0.75 * var(--r)) #fff,
+    0 calc(-8 * var(--r)) 0 calc(-2 * var(--r)) #fff,
+    0 calc(8 * var(--r)) 0 calc(-2 * var(--r)) #fff;
+  transform:
+    translate(clamp(10%, calc(var(--x) - 50%), 550%), clamp(var(--r), calc(var(--y) - 50%), calc(5 * var(--r))))
+    scale(0);
+  transition: transform 750ms var(--elastic), box-shadow 500ms var(--elastic);
+}
+.goey__blob::after {
+  width: calc(100% - 2 * var(--i));
+  height: calc(100% - 2 * var(--i));
+  top: var(--i);
+  left: var(--i);
+  border-radius: 87.5px;
+  box-shadow: 0 0 0 calc(8 * var(--r)) #fff;
+}
+.goey__btn:hover ~ .goey__blob::before {
+  transition: transform 500ms var(--elastic), box-shadow 1000ms var(--elastic);
+  transform:
+    translate(clamp(5%, calc(var(--x) - 50%), 550%), clamp(var(--r), calc(var(--y) - 50%), calc(5 * var(--r))))
+    scale(1.25);
+  box-shadow:
+    0 0 0 0.05rem #fff,
+    0 calc(-6 * var(--r)) 0 calc(1.25 * var(--r)) #fff,
+    0 calc(6 * var(--r)) 0 calc(1.25 * var(--r)) #fff;
+}
+.goey__btn:active:hover ~ .goey__blob::before {
+  transition: transform 500ms var(--elastic), box-shadow 500ms var(--elastic);
+  transform:
+    translate(clamp(5%, calc(var(--x) - 50%), 550%), clamp(calc(50% + var(--r)), calc(var(--y) - 50%), calc(50% + 1.5 * var(--r))))
+    scale(1);
+  box-shadow:
+    0 0 0 0 #fff,
+    0 calc(-5 * var(--r)) 0 calc(1.75 * var(--r)) #fff,
+    0 calc(5 * var(--r)) 0 calc(1.75 * var(--r)) #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goey__inner::before,
+  .goey__blob::before { display: none; }
 }

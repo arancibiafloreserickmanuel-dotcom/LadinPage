@@ -137,7 +137,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
   if (status === 'no-plan') {
     return (
       <CenteredMain>
-        <h1 className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', margin: 0 }}>
+        <h1 className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', margin: 0 }}>
           {checkoutCopy.noPlanTitle}
         </h1>
         <Link href="/pricing" style={{ marginTop: '2rem', display: 'inline-block' }}>
@@ -153,11 +153,11 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
         <CheckIcon animate={!reduceMotion} />
         <h1
           className="font-display"
-          style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', margin: '1.5rem 0 0' }}
+          style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', margin: '1.5rem 0 0' }}
         >
           {checkoutCopy.successTitle}
         </h1>
-        <p style={{ color: '#94a3b8', marginTop: '1rem', fontSize: '1rem', maxWidth: '420px' }}>
+        <p style={{ color: '#6b6f7b', marginTop: '1rem', fontSize: '1rem', maxWidth: '420px' }}>
           {checkoutCopy.successBody}
         </p>
       </CenteredMain>
@@ -172,7 +172,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         padding: '12vh 8vw 10vh',
         display: 'flex',
         flexDirection: 'column',
@@ -182,24 +182,24 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
     >
       {/* ── Resumen del pedido ─────────────────────────────────────────── */}
       <GlassCard opacity={8} blur="md" style={{ maxWidth: '480px', width: '100%', padding: '2rem 2.25rem' }}>
-        <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+        <p style={{ color: '#6b6f7b', fontSize: '0.8rem', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '-0.02em' }}>
           {checkoutCopy.orderSummaryTitle}
         </p>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span style={{ color: '#F5F7FA', fontSize: '1.1rem' }}>{plan.name}</span>
-          <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{billingLabel}</span>
+          <span style={{ color: '#000000', fontSize: '1.1rem' }}>{plan.name}</span>
+          <span style={{ color: '#6b6f7b', fontSize: '0.85rem' }}>{billingLabel}</span>
         </div>
-        <div style={{ marginTop: '0.75rem', color: '#F5F7FA', fontSize: '1.5rem', fontWeight: 300 }} className="font-display">
+        <div style={{ marginTop: '0.75rem', color: '#000000', fontSize: '1.5rem', fontWeight: 400 }} className="font-display">
           {plan.price === null ? checkoutCopy.priceLabel + ': —' : `Bs. ${plan.price}`}
         </div>
       </GlassCard>
 
       {plan.price === null ? (
         <GlassCard opacity={8} blur="md" style={{ maxWidth: '480px', width: '100%', padding: '2.5rem', textAlign: 'center' }}>
-          <h2 className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: '1.3rem', margin: 0 }}>
+          <h2 className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: '1.3rem', margin: 0 }}>
             {checkoutCopy.noPriceTitle}
           </h2>
-          <p style={{ color: '#94a3b8', marginTop: '0.75rem', fontSize: '0.95rem' }}>
+          <p style={{ color: '#6b6f7b', marginTop: '0.75rem', fontSize: '0.95rem' }}>
             {checkoutCopy.noPriceBody}
           </p>
           <a href={contactPlaceholders.whatsappHref} style={{ marginTop: '1.5rem', display: 'inline-block' }}>
@@ -210,7 +210,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
         <>
           {/* ── Instrucciones de pago ──────────────────────────────────── */}
           <div style={{ textAlign: 'center', maxWidth: '480px', width: '100%' }}>
-            <p style={{ color: '#F5F7FA', fontSize: '1.05rem', marginBottom: '2rem' }}>
+            <p style={{ color: '#000000', fontSize: '1.05rem', marginBottom: '2rem' }}>
               {checkoutCopy.paymentTitle}
             </p>
 
@@ -220,7 +220,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
               style={{
                 display: 'inline-flex',
                 padding: '1.5rem',
-                boxShadow: '0 0 40px rgba(248,250,252,0.08), 0 0 80px rgba(248,250,252,0.04)',
+                boxShadow: 'rgba(0,0,0,0.04) 0px 6px 10px 0px, rgba(0,0,0,0.04) 0px 2px 4px 0px',
               }}
             >
               {qr && (
@@ -229,26 +229,26 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
                   alt="Código QR para pago"
                   width={320}
                   height={320}
-                  style={{ borderRadius: '12px', width: '100%', maxWidth: '320px', height: 'auto' }}
+                  style={{ borderRadius: '18px', width: '100%', maxWidth: '320px', height: 'auto' }}
                   priority
                 />
               )}
             </GlassCard>
 
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '1.5rem' }}>
+            <p style={{ color: '#6b6f7b', fontSize: '0.85rem', marginTop: '1.5rem' }}>
               {checkoutCopy.paymentAmountLabel}
             </p>
-            <p className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', margin: '0.25rem 0' }}>
+            <p className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(2.5rem, 5vw, 3.5rem)', margin: '0.25rem 0' }}>
               Bs. {plan.price}
             </p>
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '1rem' }}>
+            <p style={{ color: '#6b6f7b', fontSize: '0.85rem', marginTop: '1rem' }}>
               {checkoutCopy.paymentCompatible}
             </p>
           </div>
 
           {/* ── Formulario de confirmación ─────────────────────────────── */}
           <GlassCard opacity={8} blur="md" style={{ maxWidth: '480px', width: '100%', padding: '2.25rem' }}>
-            <h2 className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: '1.3rem', margin: '0 0 1.75rem' }}>
+            <h2 className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: '1.3rem', margin: '0 0 1.75rem' }}>
               {checkoutCopy.formTitle}
             </h2>
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.25rem' }}>
@@ -261,7 +261,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
               />
 
               <div style={{ display: 'grid', gap: '0.5rem' }}>
-                <span style={{ color: '#F5F7FA', fontSize: '0.85rem' }}>{checkoutCopy.comprobanteFileLabel}</span>
+                <span style={{ color: '#000000', fontSize: '0.85rem' }}>{checkoutCopy.comprobanteFileLabel}</span>
                 {comprobanteFile ? (
                   <div
                     style={{
@@ -269,19 +269,19 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '0.75rem',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      borderRadius: '10px',
+                      background: '#ffffff',
+                      border: '1px solid #e4e6ef',
+                      borderRadius: '18px',
                       padding: '0.7rem 1rem',
                     }}
                   >
-                    <span style={{ color: '#94a3b8', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ color: '#6b6f7b', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {checkoutCopy.comprobanteFileSelected}: {comprobanteFile.name}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleFileChange(null)}
-                      style={{ background: 'transparent', border: 'none', color: '#7BAAFF', fontSize: '0.8rem', cursor: 'pointer', flexShrink: 0 }}
+                      style={{ background: 'transparent', border: 'none', color: '#000000', fontSize: '0.8rem', cursor: 'pointer', flexShrink: 0 }}
                     >
                       {checkoutCopy.comprobanteFileRemove}
                     </button>
@@ -292,18 +292,18 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
                     accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
                     style={{
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      borderRadius: '10px',
+                      background: '#ffffff',
+                      border: '1px solid #e4e6ef',
+                      borderRadius: '18px',
                       padding: '0.7rem 1rem',
-                      color: '#94a3b8',
+                      color: '#6b6f7b',
                       fontSize: '0.85rem',
                     }}
                   />
                 )}
-                <span style={{ color: '#64748b', fontSize: '0.75rem' }}>{checkoutCopy.comprobanteFileHint}</span>
+                <span style={{ color: '#6b6f7b', fontSize: '0.75rem' }}>{checkoutCopy.comprobanteFileHint}</span>
                 {fileError && (
-                  <span style={{ color: '#f87171', fontSize: '0.8rem' }}>{fileError}</span>
+                  <span style={{ color: '#000000', fontSize: '0.8rem' }}>{fileError}</span>
                 )}
               </div>
 
@@ -311,7 +311,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
               <Field label={checkoutCopy.emailLabel} value={email} onChange={setEmail} type="email" required />
 
               {status === 'error' && (
-                <p style={{ color: '#f87171', fontSize: '0.85rem', margin: 0 }}>{checkoutCopy.submitError}</p>
+                <p style={{ color: '#000000', fontSize: '0.85rem', margin: 0 }}>{checkoutCopy.submitError}</p>
               )}
 
               <PrimaryButton type="submit" disabled={status === 'submitting'} style={{ width: '100%', justifyContent: 'center' }}>
@@ -320,7 +320,7 @@ export default function CheckoutPageClient({ userId, defaultName, defaultEmail }
             </form>
           </GlassCard>
 
-          <Link href="/contacto" style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+          <Link href="/contacto" style={{ color: '#6b6f7b', fontSize: '0.85rem' }}>
             {contactoCopy.checkoutHelpLink}
           </Link>
         </>
@@ -334,7 +334,7 @@ function CenteredMain({ children }: { children: React.ReactNode }) {
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -360,7 +360,7 @@ interface FieldProps {
 function Field({ label, value, onChange, placeholder, type = 'text', required }: FieldProps) {
   return (
     <label style={{ display: 'grid', gap: '0.5rem', textAlign: 'left' }}>
-      <span style={{ color: '#F5F7FA', fontSize: '0.85rem' }}>{label}</span>
+      <span style={{ color: '#000000', fontSize: '0.85rem' }}>{label}</span>
       <input
         type={type}
         value={value}
@@ -368,11 +368,11 @@ function Field({ label, value, onChange, placeholder, type = 'text', required }:
         placeholder={placeholder}
         required={required}
         style={{
-          background: 'rgba(255,255,255,0.05)',
-          border: '1px solid rgba(255,255,255,0.15)',
-          borderRadius: '10px',
+          background: '#ffffff',
+          border: '1px solid #e4e6ef',
+          borderRadius: '18px',
           padding: '0.7rem 1rem',
-          color: '#F5F7FA',
+          color: '#000000',
           fontSize: '0.9rem',
         }}
       />
@@ -383,10 +383,10 @@ function Field({ label, value, onChange, placeholder, type = 'text', required }:
 function CheckIcon({ animate }: { animate: boolean }) {
   return (
     <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden>
-      <circle cx="36" cy="36" r="34" stroke="#1d6fee" strokeWidth="2" opacity={0.4} />
+      <circle cx="36" cy="36" r="34" stroke="#000000" strokeWidth="2" opacity={0.4} />
       <path
         d="M20 37 L31 48 L52 24"
-        stroke="#1d6fee"
+        stroke="#000000"
         strokeWidth="4"
         strokeLinecap="round"
         strokeLinejoin="round"

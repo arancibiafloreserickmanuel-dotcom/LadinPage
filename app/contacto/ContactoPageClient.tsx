@@ -50,7 +50,7 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
       <main
         style={{
           minHeight: '100vh',
-          background: '#0A0A0F',
+          background: '#f0f1fa',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -59,10 +59,10 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
           textAlign: 'center',
         }}
       >
-        <h1 className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', margin: 0 }}>
+        <h1 className="font-display" style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', margin: 0 }}>
           {contactoCopy.successTitle}
         </h1>
-        <p style={{ color: '#94a3b8', marginTop: '1rem', fontSize: '1rem', maxWidth: '420px' }}>
+        <p style={{ color: '#6b6f7b', marginTop: '1rem', fontSize: '1rem', maxWidth: '420px' }}>
           {contactoCopy.successBody}
         </p>
         <Link href="/" style={{ marginTop: '2.5rem', display: 'inline-block' }}>
@@ -76,7 +76,7 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
     <main
       style={{
         minHeight: '100vh',
-        background: '#0A0A0F',
+        background: '#f0f1fa',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -86,11 +86,11 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
       <GlassCard opacity={8} blur="lg" style={{ maxWidth: '520px', width: '100%', padding: '3rem 2.5rem' }}>
         <h1
           className="font-display"
-          style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', textAlign: 'center', margin: '0 0 0.75rem' }}
+          style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', textAlign: 'center', margin: '0 0 0.75rem' }}
         >
           {contactoCopy.title}
         </h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.9rem', textAlign: 'center', margin: '0 0 2.5rem' }}>
+        <p style={{ color: '#6b6f7b', fontSize: '0.9rem', textAlign: 'center', margin: '0 0 2.5rem' }}>
           {contactoCopy.subtitle}
         </p>
 
@@ -100,25 +100,25 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
           <Field label={contactoCopy.phoneLabel} value={phone} onChange={setPhone} type="tel" />
 
           <label style={{ display: 'grid', gap: '0.5rem', textAlign: 'left' }}>
-            <span style={{ color: '#F5F7FA', fontSize: '0.85rem' }}>{contactoCopy.subjectLabel}</span>
+            <span style={{ color: '#000000', fontSize: '0.85rem' }}>{contactoCopy.subjectLabel}</span>
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               required
               style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                borderRadius: '10px',
+                background: '#ffffff',
+                border: '1px solid #e4e6ef',
+                borderRadius: '18px',
                 padding: '0.7rem 1rem',
-                color: '#F5F7FA',
+                color: '#000000',
                 fontSize: '0.9rem',
               }}
             >
-              <option value="" disabled style={{ color: '#0A0A0F' }}>
+              <option value="" disabled style={{ color: '#ffffff' }}>
                 {contactoCopy.subjectLabel}
               </option>
               {contactoCopy.subjectOptions.map((opt) => (
-                <option key={opt} value={opt} style={{ color: '#0A0A0F' }}>
+                <option key={opt} value={opt} style={{ color: '#ffffff' }}>
                   {opt}
                 </option>
               ))}
@@ -126,7 +126,7 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
           </label>
 
           <label style={{ display: 'grid', gap: '0.5rem', textAlign: 'left' }}>
-            <span style={{ color: '#F5F7FA', fontSize: '0.85rem' }}>{contactoCopy.messageLabel}</span>
+            <span style={{ color: '#000000', fontSize: '0.85rem' }}>{contactoCopy.messageLabel}</span>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -134,11 +134,11 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
               required
               rows={5}
               style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                borderRadius: '10px',
+                background: '#ffffff',
+                border: '1px solid #e4e6ef',
+                borderRadius: '18px',
                 padding: '0.7rem 1rem',
-                color: '#F5F7FA',
+                color: '#000000',
                 fontSize: '0.9rem',
                 resize: 'vertical',
                 fontFamily: 'inherit',
@@ -147,7 +147,7 @@ export default function ContactoPageClient({ userId, defaultName, defaultEmail }
           </label>
 
           {status === 'error' && (
-            <p style={{ color: '#f87171', fontSize: '0.85rem', margin: 0 }}>{contactoCopy.submitError}</p>
+            <p style={{ color: '#000000', fontSize: '0.85rem', margin: 0 }}>{contactoCopy.submitError}</p>
           )}
 
           <PrimaryButton type="submit" disabled={status === 'submitting'} style={{ width: '100%', justifyContent: 'center' }}>
@@ -170,18 +170,18 @@ interface FieldProps {
 function Field({ label, value, onChange, type = 'text', required }: FieldProps) {
   return (
     <label style={{ display: 'grid', gap: '0.5rem', textAlign: 'left' }}>
-      <span style={{ color: '#F5F7FA', fontSize: '0.85rem' }}>{label}</span>
+      <span style={{ color: '#000000', fontSize: '0.85rem' }}>{label}</span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
         style={{
-          background: 'rgba(255,255,255,0.05)',
-          border: '1px solid rgba(255,255,255,0.15)',
-          borderRadius: '10px',
+          background: '#ffffff',
+          border: '1px solid #e4e6ef',
+          borderRadius: '18px',
           padding: '0.7rem 1rem',
-          color: '#F5F7FA',
+          color: '#000000',
           fontSize: '0.9rem',
         }}
       />

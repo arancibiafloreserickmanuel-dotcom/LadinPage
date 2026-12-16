@@ -27,9 +27,9 @@ const STATUS_LABEL: Record<Message['status'], string> = {
 }
 
 const STATUS_COLOR: Record<Message['status'], string> = {
-  unread: '#ef4444',
-  read: '#eab308',
-  answered: '#22c55e',
+  unread: '#000000',
+  read: '#000000',
+  answered: '#000000',
 }
 
 export default function AdminMessagesClient({ initialMessages }: Props) {
@@ -56,34 +56,34 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         padding: '8vh 4vw',
-        color: '#F5F7FA',
+        color: '#000000',
       }}
     >
       <AdminNav />
 
-      <h1 className="font-display" style={{ fontWeight: 300, fontSize: '1.75rem', marginBottom: '1.5rem' }}>
+      <h1 className="font-display" style={{ fontWeight: 400, fontSize: '1.75rem', marginBottom: '1.5rem' }}>
         {adminMessagesCopy.title}
       </h1>
 
-      {error && <p style={{ color: '#f87171', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>}
+      {error && <p style={{ color: '#000000', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>}
 
       {messages.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>{adminMessagesCopy.empty}</p>
+        <p style={{ color: '#6b6f7b' }}>{adminMessagesCopy.empty}</p>
       ) : (
         <div
           style={{
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: '12px',
-            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid #e4e6ef',
+            borderRadius: '18px',
+            background: '#ffffff',
             overflow: 'hidden',
           }}
         >
           {messages.map((msg) => {
             const isExpanded = expandedId === msg.id
             return (
-              <div key={msg.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <div key={msg.id} style={{ borderBottom: '1px solid #e4e6ef' }}>
                 <button
                   onClick={() => setExpandedId(isExpanded ? null : msg.id)}
                   style={{
@@ -94,15 +94,15 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
                     padding: '0.85rem 1rem',
                     background: 'none',
                     border: 'none',
-                    color: '#F5F7FA',
+                    color: '#000000',
                     fontSize: '0.85rem',
                     textAlign: 'left',
                     cursor: 'pointer',
                   }}
                 >
-                  <span style={{ color: '#94a3b8' }}>{new Date(msg.created_at).toLocaleDateString('es-BO')}</span>
+                  <span style={{ color: '#6b6f7b' }}>{new Date(msg.created_at).toLocaleDateString('es-BO')}</span>
                   <span>{msg.name}</span>
-                  <span style={{ color: '#94a3b8' }}>{msg.email}</span>
+                  <span style={{ color: '#6b6f7b' }}>{msg.email}</span>
                   <span>{msg.subject}</span>
                   <span style={{ color: STATUS_COLOR[msg.status], fontWeight: 500 }}>
                     {STATUS_LABEL[msg.status]}
@@ -112,14 +112,14 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
                 {isExpanded && (
                   <div style={{ padding: '0 1rem 1.25rem' }}>
                     {msg.phone && (
-                      <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
+                      <p style={{ color: '#6b6f7b', fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
                         {adminMessagesCopy.phoneLabel}: {msg.phone}
                       </p>
                     )}
-                    <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '0 0 0.3rem' }}>
+                    <p style={{ color: '#6b6f7b', fontSize: '0.8rem', margin: '0 0 0.3rem' }}>
                       {adminMessagesCopy.messageLabel}
                     </p>
-                    <p style={{ color: '#F5F7FA', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-wrap' }}>
+                    <p style={{ color: '#000000', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1rem', whiteSpace: 'pre-wrap' }}>
                       {msg.message}
                     </p>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -127,10 +127,10 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
                         onClick={() => updateStatus(msg.id, 'read')}
                         disabled={updatingId === msg.id || msg.status !== 'unread'}
                         style={{
-                          background: 'rgba(234,179,8,0.15)',
-                          color: '#eab308',
+                          background: '#e4e6ef',
+                          color: '#000000',
                           border: 'none',
-                          borderRadius: '6px',
+                          borderRadius: '18px',
                           padding: '0.4rem 0.75rem',
                           cursor: msg.status !== 'unread' ? 'default' : 'pointer',
                           fontSize: '0.8rem',
@@ -143,10 +143,10 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
                         onClick={() => updateStatus(msg.id, 'answered')}
                         disabled={updatingId === msg.id || msg.status === 'answered'}
                         style={{
-                          background: 'rgba(34,197,94,0.15)',
-                          color: '#22c55e',
+                          background: '#e4e6ef',
+                          color: '#000000',
                           border: 'none',
-                          borderRadius: '6px',
+                          borderRadius: '18px',
                           padding: '0.4rem 0.75rem',
                           cursor: msg.status === 'answered' ? 'default' : 'pointer',
                           fontSize: '0.8rem',

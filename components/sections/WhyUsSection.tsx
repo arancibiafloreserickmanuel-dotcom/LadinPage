@@ -43,7 +43,7 @@ export default function WhyUsSection() {
       ref={sectionRef}
       id="hecho-para-ti"
       aria-label="Hecho para ti"
-      style={{ backgroundColor: '#0A0A0F', padding: '15vh 8vw' }}
+      style={{ backgroundColor: '#f0f1fa', padding: '15vh 8vw' }}
     >
       <div style={{ marginBottom: '10vh' }}>
         <GlowTitle text={whyUsTitle} />
@@ -63,11 +63,11 @@ export default function WhyUsSection() {
           >
             <h3
               className="font-display"
-              style={{ color: '#F5F7FA', fontWeight: 200, fontSize: '1.25rem', margin: '0 0 12px' }}
+              style={{ color: '#000000', fontWeight: 400, fontSize: '1.25rem', margin: '0 0 12px' }}
             >
               {point.title}
             </h3>
-            <p style={{ color: '#94a3b8', fontWeight: 300, fontSize: '0.9rem', lineHeight: 1.7, margin: 0 }}>
+            <p style={{ color: '#6b6f7b', fontWeight: 400, fontSize: '0.9rem', lineHeight: 1.7, margin: 0 }}>
               {point.description}
             </p>
           </GlassCard>

@@ -1,30 +1,21 @@
 import { HTMLAttributes, forwardRef } from 'react'
 
+// Tarjeta DESIGN.md: blanco, radio 15px, borde Haze, sombra susurro.
+// Mantiene el nombre/props antiguos (opacity, blur) por compatibilidad; se ignoran.
 interface GlassCardProps extends HTMLAttributes<HTMLDivElement> {
   opacity?: 5 | 8 | 12
   blur?: 'sm' | 'md' | 'lg'
 }
 
 const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(function GlassCard(
-  { children, opacity = 8, blur = 'md', className = '', ...props },
+  { children, className = '', opacity: _o, blur: _b, ...props },
   ref
 ) {
-  const opacityClass = {
-    5: '[background:var(--color-glass-5)]',
-    8: '[background:var(--color-glass-8)]',
-    12: '[background:var(--color-glass-12)]',
-  }[opacity]
-
-  const blurClass = {
-    sm: 'backdrop-blur-sm',
-    md: 'backdrop-blur-md',
-    lg: 'backdrop-blur-lg',
-  }[blur]
-
+  void _o; void _b
   return (
     <div
       ref={ref}
-      className={`${opacityClass} ${blurClass} border border-white/10 rounded-[16px] ${className}`}
+      className={`bg-paper-white border border-haze rounded-[15px] text-ink ${className}`}
       {...props}
     >
       {children}

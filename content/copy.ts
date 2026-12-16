@@ -6,9 +6,9 @@ import type { PricingBranch } from './pricing'
 export const brandName = 'Nombre Pendiente'
 
 export const seoCopy = {
-  title: `${brandName} — Software de gestión con IA para negocios en Bolivia`,
+  title: `${brandName} — Software de gestión con IA para negocios`,
   description:
-    'La plataforma que tu negocio necesita. Gestión, ventas, IA y automatización en un solo lugar, hecha para el mercado boliviano.',
+    'La plataforma que tu negocio necesita. Gestión, ventas, IA y automatización en un solo lugar, hecha para tu negocio.',
   // TODO F7/B1: reemplazar por una imagen og:image real (1200x630) cuando exista
   image: '/og-image.png',
 }
@@ -36,7 +36,7 @@ export const claimCopy = {
 }
 
 export const categoriesCopy = {
-  sectionTitle: 'ELIGE TU ÁREA',
+  sectionTitle: 'Elige tu área',
   nextBlockLabel: 'Continuar explorando',
   nextBlockHint: 'Scroll para continuar',
 }
@@ -44,7 +44,7 @@ export const categoriesCopy = {
 export const navbarCopy = {
   back:      '← Atrás',
   sound:     '∿',
-  menu:      '☰',
+  menu:      'Hablemos',
   signIn:    'Iniciar sesión',
   categorias: 'Categorías',
   precios:    'Precios',
@@ -221,7 +221,7 @@ export const checkoutCopy = {
   // Instrucciones de pago
   paymentTitle: 'Escanea el QR con tu app bancaria',
   paymentAmountLabel: 'Monto a transferir',
-  paymentCompatible: 'Compatible con todos los bancos de Bolivia',
+  paymentCompatible: 'Compatible con todos los bancos',
 
   // Plan sin precio definido (a consultar) — no hay monto que cobrar por QR
   noPriceTitle: 'Este plan lo coordinamos directamente contigo',
@@ -358,7 +358,7 @@ export function getBusinessDescription(name: string): string {
 // final de la landing por pedido explícito de esta fase — SocialProofSection.tsx
 // y socialProofCopy quedan en el repo sin usar, no se borraron (ver CHANGELOG).
 
-export const howItWorksTitle = 'CÓMO FUNCIONA'
+export const howItWorksTitle = 'Cómo funciona'
 
 export const howItWorksSteps = [
   {
@@ -369,7 +369,7 @@ export const howItWorksSteps = [
   {
     number: '02',
     title: 'Activa tu plan',
-    description: 'Elige entre web, escritorio o con IA integrada. Paga con QR desde cualquier banco boliviano.',
+    description: 'Elige entre web, escritorio o con IA integrada. Paga con QR desde cualquier banco.',
   },
   {
     number: '03',
@@ -378,7 +378,7 @@ export const howItWorksSteps = [
   },
 ] as { number: string; title: string; description: string }[]
 
-export const securityTitle = 'TU INFORMACIÓN, PROTEGIDA'
+export const securityTitle = 'Tu información, protegida'
 
 export const securityPoints = [
   {
@@ -398,12 +398,12 @@ export const securityPoints = [
   },
 ] as { icon: string; title: string; description: string }[]
 
-export const whyUsTitle = 'HECHO PARA TI'
+export const whyUsTitle = 'Hecho para ti'
 
 export const whyUsPoints = [
   {
-    title: 'Bolivia primero',
-    description: 'Precios en bolivianos, soporte en español, diseñado entendiendo el mercado local. No es un producto extranjero adaptado — es nativo.',
+    title: 'Hecho a tu medida',
+    description: 'Precios claros, soporte en español y un producto diseñado entendiendo tu mercado. No es un producto extranjero adaptado — es nativo.',
   },
   {
     title: 'WhatsApp nativo',
@@ -419,7 +419,7 @@ export const whyUsPoints = [
   },
 ] as { title: string; description: string }[]
 
-export const faqTitle = 'PREGUNTAS FRECUENTES'
+export const faqTitle = 'Preguntas frecuentes'
 
 export const generalFaq = [
   { q: '¿Necesito conocimientos técnicos?', a: 'No. Está diseñado para que cualquier negocio lo use desde el primer día, sin experiencia previa.' },
@@ -430,7 +430,7 @@ export const generalFaq = [
   { q: '¿Tienen descuento por pago anual?', a: 'Sí. Contáctanos para los planes anuales con descuento.' },
 ] as { q: string; a: string }[]
 
-export const ctaTitle = '¿LISTO PARA EMPEZAR?'
+export const ctaTitle = '¿Listo para empezar?'
 export const ctaSubtitle = 'Agenda una demo gratuita. Sin compromiso, sin tarjeta.'
 
 // Placeholders — se actualizan en B1 (ver ROADMAP_MAESTRO.md)
@@ -450,7 +450,7 @@ export const socialProofCopy = {
       image: null,
     },
     {
-      name: 'Cruz Roja Boliviana — Farmacia',
+      name: 'Farmacia Cruz Roja',
       category: 'Farmacia',
       description: 'Sistema de farmacia con control de inventario, vencimientos y ventas en tiempo real.',
       image: null,
@@ -476,7 +476,7 @@ export const realtimeCopy = {
 }
 
 export const footerCopy = {
-  tagline: 'Construido para Bolivia.',
+  tagline: 'Construido para tu negocio.',
   navLinks: [
     { label: 'Categorías', href: '/#categories-section' },
     { label: 'Precios', href: '/#pricing-overview' },
@@ -485,7 +485,7 @@ export const footerCopy = {
     { label: 'Contacto', href: '/contacto' },
   ],
   contactEmail: 'hola@tudominio.com', // TODO B1: email de contacto real
-  contactWhatsapp: '+591 000 00000', // TODO B1: WhatsApp real
+  contactWhatsapp: '+00 000 00000', // TODO B1: WhatsApp real
   legalLinks: [
     { label: 'Términos', href: '/terminos' },
     { label: 'Privacidad', href: '/privacidad' },

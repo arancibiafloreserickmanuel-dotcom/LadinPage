@@ -9,17 +9,17 @@ interface ColorIconProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const accentBg = {
-  atmosphere: '[background:rgba(29,111,238,0.12)]',
-  cosmic: '[background:rgba(124,58,237,0.12)]',
-  silver: '[background:rgba(148,163,184,0.12)]',
-  white: '[background:rgba(248,250,252,0.08)]',
+  atmosphere: 'bg-haze',
+  cosmic: 'bg-haze',
+  silver: 'bg-haze',
+  white: 'bg-paper-white',
 }
 
 const accentText = {
-  atmosphere: 'text-atmosphere',
-  cosmic: 'text-cosmic',
-  silver: 'text-silver-mist',
-  white: 'text-soft-white',
+  atmosphere: 'text-ink',
+  cosmic: 'text-ink',
+  silver: 'text-ink',
+  white: 'text-ink',
 }
 
 const sizeClass = {
@@ -37,7 +37,7 @@ export default function ColorIcon({
 }: ColorIconProps) {
   return (
     <div
-      className={`inline-flex items-center justify-center rounded-xl ${accentBg[accent]} ${accentText[accent]} ${sizeClass[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[15px] ${accentBg[accent]} ${accentText[accent]} ${sizeClass[size]} ${className}`}
       {...props}
     >
       {icon}

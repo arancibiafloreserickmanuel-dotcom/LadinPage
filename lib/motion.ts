@@ -15,7 +15,7 @@ function detectLowPerformance(): boolean {
     ('maxTouchPoints' in navigator && navigator.maxTouchPoints > 1 && window.innerWidth < 768)
 
   const hasLimitedCPU =
-    'hardwareConcurrency' in navigator && navigator.hardwareConcurrency <= 4
+    'hardwareConcurrency' in navigator && navigator.hardwareConcurrency <= 2
 
   // Check WebGL availability as GPU proxy
   let hasNoWebGL = false

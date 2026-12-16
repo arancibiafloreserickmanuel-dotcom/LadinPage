@@ -53,8 +53,10 @@ export default function ScrollCanvas({
     const canvas = canvasRef.current
     if (!canvas) return
     const resize = () => {
-      canvas.width  = window.innerWidth
-      canvas.height = window.innerHeight
+      // El canvas vive dentro de un contenedor redondeado: su buffer = tamaño del contenedor
+      const r = canvas.getBoundingClientRect()
+      canvas.width  = Math.max(1, Math.round(r.width))
+      canvas.height = Math.max(1, Math.round(r.height))
     }
     resize()
     window.addEventListener('resize', resize)
@@ -154,14 +156,20 @@ export default function ScrollCanvas({
   return (
     <div ref={containerRef} style={{ height: scrollHeight }} className="relative">
       {/* Sticky viewport — pins canvas while user scrolls through container height */}
-      <div className="sticky top-0 h-screen overflow-hidden bg-space">
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full"
-          aria-hidden="true"
-        />
-        {/* Overlay content (text, CTA, fade layers) */}
-        {children}
+      <div className="sticky top-0 h-screen bg-lavender-mist" style={{ padding: '72px clamp(12px, 1.6vw, 24px) clamp(12px, 1.6vw, 24px)' }}>
+        {/* Contenedor 3D — radio 100px, sin borde ni sombra (DESIGN.md) */}
+        <div
+          className="relative w-full h-full overflow-hidden bg-slate-hollow"
+          style={{ borderRadius: 'min(100px, 14vw)' }}
+        >
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 w-full h-full"
+            aria-hidden="true"
+          />
+          {/* Overlay content (text, CTA, fade layers) */}
+          {children}
+        </div>
       </div>
     </div>
   )

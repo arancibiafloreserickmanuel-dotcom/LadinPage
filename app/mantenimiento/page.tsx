@@ -25,7 +25,7 @@ export default async function MantenimientoPage() {
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -47,7 +47,7 @@ export default async function MantenimientoPage() {
           height="40"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#94a3b8"
+          stroke="#6b6f7b"
           strokeWidth="1.5"
           style={{ margin: '0 auto 1.5rem' }}
         >
@@ -58,8 +58,8 @@ export default async function MantenimientoPage() {
         <h1
           className="font-display"
           style={{
-            color: '#F5F7FA',
-            fontWeight: 300,
+            color: '#000000',
+            fontWeight: 400,
             fontSize: 'clamp(1.5rem, 3vw, 2rem)',
             marginBottom: '0.75rem',
           }}
@@ -67,7 +67,7 @@ export default async function MantenimientoPage() {
           {mantenimientoCopy.title}
         </h1>
 
-        <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>{message}</p>
+        <p style={{ color: '#6b6f7b', fontSize: '0.95rem', lineHeight: 1.6 }}>{message}</p>
       </GlassCard>
     </main>
   )

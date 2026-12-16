@@ -44,7 +44,7 @@ export default function PricingIntakePage() {
     <main
       style={{
         minHeight: '100vh',
-        background: '#0A0A0F',
+        background: '#f0f1fa',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -58,37 +58,37 @@ export default function PricingIntakePage() {
       >
         <p
           className="font-display"
-          style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '0.5rem', textAlign: 'center' }}
+          style={{ color: '#6b6f7b', fontSize: '0.85rem', marginBottom: '0.5rem', textAlign: 'center' }}
         >
           {pricingIntakeCopy.subtitle}
         </p>
         <h1
           className="font-display"
-          style={{ color: '#F5F7FA', fontWeight: 300, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', textAlign: 'center', margin: '0 0 2.5rem' }}
+          style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', textAlign: 'center', margin: '0 0 2.5rem' }}
         >
           {pricingIntakeCopy.title}
         </h1>
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.75rem' }}>
           <label style={{ display: 'grid', gap: '0.6rem' }}>
-            <span style={{ color: '#F5F7FA', fontSize: '0.9rem' }}>{pricingIntakeCopy.categoryLabel}</span>
+            <span style={{ color: '#000000', fontSize: '0.9rem' }}>{pricingIntakeCopy.categoryLabel}</span>
             <select
               value={categorySlug}
               onChange={(e) => setCategorySlug(e.target.value)}
               style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                borderRadius: '10px',
+                background: '#ffffff',
+                border: '1px solid #e4e6ef',
+                borderRadius: '18px',
                 padding: '0.75rem 1rem',
-                color: '#F5F7FA',
+                color: '#000000',
                 fontSize: '0.95rem',
               }}
             >
-              <option value="" disabled style={{ color: '#0A0A0F' }}>
+              <option value="" disabled style={{ color: '#ffffff' }}>
                 {pricingIntakeCopy.categoryPlaceholder}
               </option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id} style={{ color: '#0A0A0F' }}>
+                <option key={c.id} value={c.id} style={{ color: '#ffffff' }}>
                   {c.name}
                 </option>
               ))}
@@ -105,24 +105,24 @@ export default function PricingIntakePage() {
                 transition={{ duration: 0.3, ease: 'easeOut' }}
                 style={{ display: 'grid', gap: '0.6rem', overflow: 'hidden' }}
               >
-                <span style={{ color: '#F5F7FA', fontSize: '0.9rem' }}>{pricingIntakeCopy.businessLabel}</span>
+                <span style={{ color: '#000000', fontSize: '0.9rem' }}>{pricingIntakeCopy.businessLabel}</span>
                 <select
                   value={negocio}
                   onChange={(e) => setNegocio(e.target.value)}
                   style={{
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    borderRadius: '10px',
+                    background: '#ffffff',
+                    border: '1px solid #e4e6ef',
+                    borderRadius: '18px',
                     padding: '0.75rem 1rem',
-                    color: '#F5F7FA',
+                    color: '#000000',
                     fontSize: '0.95rem',
                   }}
                 >
-                  <option value="" disabled style={{ color: '#0A0A0F' }}>
+                  <option value="" disabled style={{ color: '#ffffff' }}>
                     {pricingIntakeCopy.businessPlaceholder}
                   </option>
                   {selectedCategory.businesses.map((b) => (
-                    <option key={b.name} value={b.name} style={{ color: '#0A0A0F' }}>
+                    <option key={b.name} value={b.name} style={{ color: '#ffffff' }}>
                       {b.name}
                     </option>
                   ))}
@@ -132,7 +132,7 @@ export default function PricingIntakePage() {
           </AnimatePresence>
 
           <div style={{ display: 'grid', gap: '0.6rem' }}>
-            <span style={{ color: '#F5F7FA', fontSize: '0.9rem' }}>{pricingIntakeCopy.audienceLabel}</span>
+            <span style={{ color: '#000000', fontSize: '0.9rem' }}>{pricingIntakeCopy.audienceLabel}</span>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               {(Object.keys(pricingIntakeCopy.audienceOptions) as PricingBranch[]).map((key) => {
                 const isActive = branch === key
@@ -145,10 +145,10 @@ export default function PricingIntakePage() {
                     style={{
                       flex: 1,
                       padding: '0.75rem 1rem',
-                      borderRadius: '10px',
-                      border: isActive ? '1px solid rgba(29,111,238,0.6)' : '1px solid rgba(255,255,255,0.15)',
-                      background: isActive ? 'var(--color-atmosphere)' : 'rgba(255,255,255,0.03)',
-                      color: isActive ? '#F5F7FA' : '#94a3b8',
+                      borderRadius: '18px',
+                      border: isActive ? '1px solid #000000' : '1px solid #e4e6ef',
+                      background: isActive ? '#000000' : '#ffffff',
+                      color: isActive ? '#ffffff' : '#6b6f7b',
                       fontSize: '0.88rem',
                       cursor: 'pointer',
                       transition: 'background 200ms ease, border 200ms ease, color 200ms ease',
@@ -162,7 +162,7 @@ export default function PricingIntakePage() {
           </div>
 
           {showError && (
-            <p style={{ color: '#f87171', fontSize: '0.85rem', textAlign: 'center', margin: 0 }}>
+            <p style={{ color: '#000000', fontSize: '0.85rem', textAlign: 'center', margin: 0 }}>
               {pricingIntakeCopy.requiredError}
             </p>
           )}

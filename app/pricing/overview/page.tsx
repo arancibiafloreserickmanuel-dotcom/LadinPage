@@ -18,15 +18,15 @@ export default function PricingOverview() {
   return (
     <div style={{
       height:         '100vh',
-      background:     '#0A0A0F',
+      background:     '#f0f1fa',
       display:        'flex',
       alignItems:     'center',
       justifyContent: 'center',
     }}>
       <p style={{
-        color:         '#B8C1CC',
+        color:         '#6b6f7b',
         fontSize:      '0.8rem',
-        letterSpacing: '0.2em',
+        letterSpacing: '-0.02em',
       }}>
         Cargando planes...
       </p>

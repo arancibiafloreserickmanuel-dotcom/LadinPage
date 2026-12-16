@@ -96,7 +96,7 @@ function ReadingDescription({ text }: { text: string }) {
       ref={containerRef}
       style={{
         fontSize:     'clamp(1rem, 1.2vw, 1.25rem)',
-        fontWeight:   300,
+        fontWeight: 400,
         lineHeight:   1.8,
         maxWidth:     '420px',
         marginBottom: '40px',
@@ -111,7 +111,7 @@ function ReadingDescription({ text }: { text: string }) {
             display:    'block',
             opacity:    0.12,
             transition: `opacity 1.8s ease ${i * 0.4}s`,
-            color:      '#B8C1CC',
+            color:      '#6b6f7b',
           }}
         >
           {line}
@@ -157,7 +157,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
   // sin el salto/flash intermedio que useEffect (que corre DESPUÉS del
   // primer paint) sí dejaba ver.
   useLayoutEffect(() => {
-    document.body.style.backgroundColor = '#0A0A0F'
+    document.body.style.backgroundColor = '#f0f1fa'
     document.body.style.opacity = '1'
     document.body.style.transition = ''
 
@@ -224,8 +224,8 @@ export default function CategoryPageClient({ category, slug }: Props) {
   // ── Not found ───────────────────────────────────────────────────────────
   if (!category) {
     return (
-      <main className="bg-space min-h-screen flex items-center justify-center fade-from-black">
-        <p style={{ color: '#B8C1CC' }}>Categoría no encontrada.</p>
+      <main className="bg-lavender-mist min-h-screen flex items-center justify-center fade-from-black">
+        <p style={{ color: '#6b6f7b' }}>Categoría no encontrada.</p>
       </main>
     )
   }
@@ -356,7 +356,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
     imgBox.style.inset        = ''
     imgBox.style.width        = '55vw'
     imgBox.style.height       = '75vh'
-    imgBox.style.borderRadius = '16px'
+    imgBox.style.borderRadius = '100px'
     imgBox.style.zIndex       = ''
     imgBox.style.cursor       = 'pointer'
 
@@ -399,7 +399,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
       imgBox.style.inset        = ''
       imgBox.style.width        = '55vw'
       imgBox.style.height       = '75vh'
-      imgBox.style.borderRadius = '16px'
+      imgBox.style.borderRadius = '100px'
       imgBox.style.zIndex       = ''
       imgBox.style.cursor       = 'pointer'
 
@@ -453,8 +453,8 @@ export default function CategoryPageClient({ category, slug }: Props) {
   // ─────────────────────────────────────────────────────────────────────────
   return (
     <main
-      className="bg-space fade-from-black"
-      style={{ color: '#F5F7FA', visibility: ready ? 'visible' : 'hidden' }}
+      className="bg-lavender-mist fade-from-black"
+      style={{ color: '#000000', visibility: ready ? 'visible' : 'hidden' }}
     >
 
       {/* ── Business detail overlay (Flip zoom destination) ─────────────── */}
@@ -466,7 +466,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
           zIndex:        9997,
           display:       'none',
           flexDirection: 'column',
-          background:    '#0A0A0F',
+          background:    '#f0f1fa',
           overflow:      'hidden',
         }}
       >
@@ -486,11 +486,11 @@ export default function CategoryPageClient({ category, slug }: Props) {
           <div style={{ textAlign: 'center', padding: '4vh 24px 6vh' }}>
             <h1
               className="font-display"
-              style={{ fontWeight: 200, fontSize: 'clamp(2rem, 6vw, 5rem)', color: '#F5F7FA', lineHeight: 1.1 }}
+              style={{ fontWeight: 400, fontSize: 'clamp(2rem, 6vw, 5rem)', color: '#000000', lineHeight: 1.1 }}
             >
               {category.name}
             </h1>
-            <p style={{ color: '#94a3b8', marginTop: '0.75rem', fontSize: '0.9rem' }}>
+            <p style={{ color: '#6b6f7b', marginTop: '0.75rem', fontSize: '0.9rem' }}>
               {businesses.length} soluciones disponibles
             </p>
           </div>
@@ -504,8 +504,8 @@ export default function CategoryPageClient({ category, slug }: Props) {
                 style={{
                   position:     'relative',
                   overflow:     'hidden',
-                  borderRadius: '12px',
-                  border:       '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '18px',
+                  border:       '1px solid #e4e6ef',
                   height:       '300px',
                 }}
               >
@@ -515,7 +515,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
                 )}
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,10,15,0.9) 0%, rgba(10,10,15,0.2) 60%, transparent 100%)' }} />
                 <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1.25rem' }}>
-                  <p className="font-display" style={{ fontWeight: 300, fontSize: '1.1rem' }}>{biz.name}</p>
+                  <p className="font-display" style={{ fontWeight: 500, fontSize: '1.1rem', color: '#ffffff' }}>{biz.name}</p>
                 </div>
               </div>
             ))}
@@ -559,16 +559,16 @@ export default function CategoryPageClient({ category, slug }: Props) {
               textAlign:      'center',
             }}
           >
-            <p style={{ color: '#94a3b8', fontSize: '0.75rem', letterSpacing: '0.3em', textTransform: 'uppercase', marginBottom: '1.5rem' }}>
+            <p style={{ color: '#6b6f7b', fontSize: '0.75rem', letterSpacing: '-0.02em', textTransform: 'uppercase', marginBottom: '1.5rem' }}>
               {businesses.length} soluciones
             </p>
             <h1
               className="category-text font-display"
-              style={{ fontWeight: 200, fontSize: 'clamp(3rem, 8vw, 7rem)', color: '#F5F7FA', lineHeight: 1.05, letterSpacing: '-0.01em' }}
+              style={{ fontWeight: 400, fontSize: 'clamp(3rem, 8vw, 7rem)', color: '#000000', lineHeight: 1.05, letterSpacing: '-0.02em' }}
             >
               {category.name}
             </h1>
-            <p style={{ color: '#94a3b8', marginTop: '2.5rem', fontSize: '0.85rem', letterSpacing: '0.08em' }}>
+            <p style={{ color: '#6b6f7b', marginTop: '2.5rem', fontSize: '0.85rem', letterSpacing: '-0.02em' }}>
               Desliza para explorar →
             </p>
           </div>
@@ -592,16 +592,16 @@ export default function CategoryPageClient({ category, slug }: Props) {
             >
               {/* Business info — izquierda (~35% del ancho) */}
               <div style={{ flex: '1 1 auto', maxWidth: '35%' }}>
-                <p className="category-text" style={{ fontSize: '0.75rem', letterSpacing: '0.2em', color: 'rgba(184,193,204,0.5)', marginBottom: '20px' }}>
+                <p className="category-text" style={{ fontSize: '0.75rem', letterSpacing: '-0.02em', color: '#6b6f7b', marginBottom: '20px' }}>
                   {i + 1} / {businesses.length}
                 </p>
                 <h2
                   className="category-text font-display"
                   style={{
                     fontSize:      'clamp(2.8rem, 4.5vw, 5rem)',
-                    fontWeight:    200,
-                    letterSpacing: '0.02em',
-                    color:         '#F5F7FA',
+                    fontWeight: 400,
+                    letterSpacing: '-0.02em',
+                    color:         '#000000',
                     fontFamily:    'var(--font-display)',
                     lineHeight:    1.1,
                     marginBottom:  '32px',
@@ -617,19 +617,18 @@ export default function CategoryPageClient({ category, slug }: Props) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'flex-start' }}>
                     <button
                       onClick={() => handleBusinessZoom(i)}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(20,123,255,0.25)' }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(20,123,255,0.12)' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = '#ffffff' }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = '#e4e6ef' }}
                       style={{
-                        background:     'rgba(20,123,255,0.12)',
-                        border:         '1px solid rgba(20,123,255,0.4)',
-                        borderRadius:   '12px',
+                        background:     '#e4e6ef',
+                        border:         '1px solid #2b2e3a',
+                        borderRadius: '18px',
                         padding:        '14px 32px',
-                        color:          '#F5F7FA',
+                        color:          '#000000',
                         fontSize:       '1rem',
                         fontWeight:     500,
-                        letterSpacing:  '0.05em',
+                        letterSpacing: '-0.02em',
                         cursor:         'pointer',
-                        backdropFilter: 'blur(8px)',
                         transition:     'all 0.3s ease',
                       }}
                     >
@@ -640,10 +639,10 @@ export default function CategoryPageClient({ category, slug }: Props) {
                       onClick={() => router.push(`/pricing/${slug}`, { scroll: false })}
                       style={{
                         background:   'transparent',
-                        border:       '1px solid rgba(255,255,255,0.15)',
-                        borderRadius: '12px',
+                        border:       '1px solid #e4e6ef',
+                        borderRadius: '18px',
                         padding:      '12px 24px',
-                        color:        '#B8C1CC',
+                        color:        '#6b6f7b',
                         fontSize:     '0.85rem',
                         cursor:       'pointer',
                       }}
@@ -673,7 +672,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
                   maxWidth:     '55vw',
                   height:       '75vh',
                   marginLeft:   'auto',
-                  borderRadius: '16px',
+                  borderRadius: '100px',
                   overflow:     'hidden',
                   cursor:       'pointer',
                   flexShrink:   0,
@@ -701,13 +700,12 @@ export default function CategoryPageClient({ category, slug }: Props) {
                     position:   'absolute',
                     bottom:     '1rem',
                     right:      '1rem',
-                    background: 'rgba(10,10,15,0.6)',
-                    backdropFilter: 'blur(6px)',
-                    borderRadius: '999px',
+                    background: '#f0f1fa',
+                    borderRadius: '87.5px',
                     padding:    '0.3rem 0.75rem',
                     fontSize:   '0.7rem',
-                    color:      '#94a3b8',
-                    letterSpacing: '0.06em',
+                    color:      '#6b6f7b',
+                    letterSpacing: '-0.02em',
                   }}
                 >
                   Ver más ↗
@@ -725,9 +723,9 @@ export default function CategoryPageClient({ category, slug }: Props) {
           href={`/pricing/${slug}`}
           style={{
             display:       'inline-block',
-            color:         '#7BAAFF',
+            color:         '#000000',
             fontSize:      '0.95rem',
-            letterSpacing: '0.04em',
+            letterSpacing: '-0.02em',
             textDecoration: 'underline',
             textUnderlineOffset: '4px',
           }}
@@ -780,11 +778,10 @@ function BusinessDetail({ business, onClose }: { business: Business; onClose: ()
           position:    'absolute',
           top:         '2rem',
           right:       '2rem',
-          background:  'rgba(10,10,15,0.7)',
-          backdropFilter: 'blur(8px)',
-          border:      '1px solid rgba(255,255,255,0.12)',
-          borderRadius:'999px',
-          color:       '#F5F7FA',
+          background:  '#f0f1fa',
+          border:      '1px solid #e4e6ef',
+          borderRadius: '87.5px',
+          color:       '#000000',
           fontSize:    '1.1rem',
           width:       '2.5rem',
           height:      '2.5rem',
@@ -803,18 +800,18 @@ function BusinessDetail({ business, onClose }: { business: Business; onClose: ()
       <div style={{ pointerEvents: 'auto' }}>
         <h2
           className="category-text font-display"
-          style={{ fontWeight: 200, fontSize: 'clamp(2.5rem, 5vw, 4.5rem)', letterSpacing: '0.05em', color: '#F5F7FA', lineHeight: 1.1 }}
+          style={{ fontWeight: 400, fontSize: 'clamp(2.5rem, 5vw, 4.5rem)', letterSpacing: '-0.02em', color: '#000000', lineHeight: 1.1 }}
         >
           {business.name}
         </h2>
 
-        <p className="business-description" style={{ color: '#B8C1CC', marginTop: '0.75rem', fontSize: '1rem', lineHeight: 1.7, maxWidth: '520px' }}>
+        <p className="business-description" style={{ color: '#6b6f7b', marginTop: '0.75rem', fontSize: '1rem', lineHeight: 1.7, maxWidth: '520px' }}>
           {getBusinessDescription(business.name)}
         </p>
 
         <ul style={{ marginTop: '1.5rem', listStyle: 'none', padding: 0, display: 'grid', gap: '0.6rem' }}>
           {businessCopyFallback.features.map((f, i) => (
-            <li key={i} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', color: '#E2E8F0', fontSize: '0.9rem' }}>
+            <li key={i} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', color: '#000000', fontSize: '0.9rem' }}>
               <FeatureIcon />
               {f}
             </li>
@@ -843,8 +840,8 @@ function FeatureIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"
       style={{ flexShrink: 0, marginTop: '0.2em' }}>
-      <circle cx="7" cy="7" r="5.75" stroke="#6B8AFD" strokeWidth="1.25" />
-      <polyline points="4.5,7 6,8.5 9.5,5" stroke="#6B8AFD" strokeWidth="1.25"
+      <circle cx="7" cy="7" r="5.75" stroke="#000000" strokeWidth="1.25" />
+      <polyline points="4.5,7 6,8.5 9.5,5" stroke="#000000" strokeWidth="1.25"
         strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )

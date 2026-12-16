@@ -21,7 +21,7 @@ export default function Page() {
       {/* ── Placeholder de precios en la landing principal (F5→F7) ───────── */}
       <section id="pricing-overview" style={{
         minHeight:      '100vh',
-        background:     '#0A0A0F',
+        background:     '#f0f1fa',
         display:        'flex',
         flexDirection:  'column',
         alignItems:     'center',
@@ -29,9 +29,9 @@ export default function Page() {
         padding:        '10vh 5vw',
       }}>
         <p style={{
-          color:         '#94a3b8',
+          color:         '#6b6f7b',
           fontSize:      '0.7rem',
-          letterSpacing: '0.25em',
+          letterSpacing: '-0.02em',
           textTransform: 'uppercase',
           marginBottom:  '24px',
         }}>
@@ -39,17 +39,17 @@ export default function Page() {
         </p>
         <h2 style={{
           fontFamily:    'var(--font-display)',
-          color:         '#F5F7FA',
+          color:         '#000000',
           fontSize:      'clamp(2.5rem, 5vw, 5rem)',
-          fontWeight:    200,
-          letterSpacing: '0.08em',
+          fontWeight: 400,
+          letterSpacing: '-0.02em',
           marginBottom:  '16px',
           textAlign:     'center',
         }}>
           Elige tu plan
         </h2>
         <p style={{
-          color:        '#B8C1CC',
+          color:        '#6b6f7b',
           fontSize:     '1rem',
           marginBottom: '80px',
           textAlign:    'center',
@@ -67,25 +67,21 @@ export default function Page() {
         }}>
           {['Inicial', 'Negocio', 'Empresa'].map((name, i) => (
             <div key={name} style={{
-              background: i === 1
-                ? 'rgba(20,123,255,0.06)'
-                : 'rgba(255,255,255,0.03)',
-              border: i === 1
-                ? '1px solid rgba(20,123,255,0.3)'
-                : '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '20px',
+              background: '#ffffff',
+              border: i === 1 ? '1px solid #000000' : '1px solid #e4e6ef',
+              borderRadius: '15px',
               padding:      '40px 28px',
               textAlign:    'center',
             }}>
               <p style={{
-                color:        '#F5F7FA',
+                color:        '#000000',
                 fontFamily:   'var(--font-display)',
                 fontSize:     '1.4rem',
-                fontWeight:   300,
+                fontWeight: 400,
                 marginBottom: '12px',
               }}>{name}</p>
               <p style={{
-                color:    '#B8C1CC',
+                color:    '#6b6f7b',
                 fontSize: '0.85rem',
               }}>Consultar precio</p>
             </div>

@@ -35,8 +35,9 @@ export default function IntroSection({ onComplete }: IntroSectionProps) {
     const canvas = canvasRef.current
     if (!canvas) return
     const resize = () => {
-      canvas.width  = window.innerWidth
-      canvas.height = window.innerHeight
+      const r = canvas.getBoundingClientRect()
+      canvas.width  = Math.max(1, Math.round(r.width))
+      canvas.height = Math.max(1, Math.round(r.height))
     }
     resize()
     window.addEventListener('resize', resize)
@@ -111,42 +112,49 @@ export default function IntroSection({ onComplete }: IntroSectionProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 bg-space"
+      className="fixed inset-0 z-50 bg-lavender-mist"
+      style={{ padding: '72px clamp(12px, 1.6vw, 24px) clamp(12px, 1.6vw, 24px)' }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.8, ease: 'easeInOut' }}
     >
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full"
-        aria-hidden="true"
-      />
+      <div
+        className="relative w-full h-full overflow-hidden bg-slate-hollow"
+        style={{ borderRadius: 'min(100px, 14vw)' }}
+      >
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full"
+          aria-hidden="true"
+        />
 
-      {/* Brand overlay */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pointer-events-none select-none">
-        <h1
-          className="font-display text-center"
-          style={{
-            fontWeight:    300,
-            fontSize:      'clamp(2.5rem, 5vw, 6rem)',
-            letterSpacing: '0.3em',
-            color:         '#f5f7fa',
-            lineHeight:    1,
-          }}
-        >
-          {brandName}
-        </h1>
-        <p
-          style={{
-            fontFamily:    'var(--font-sans)',
-            fontWeight:    300,
-            fontSize:      'clamp(0.65rem, 0.9vw, 0.875rem)',
-            letterSpacing: '0.25em',
-            color:         'rgba(248,250,252,0.4)',
-            textTransform: 'uppercase',
-          }}
-        >
-          {introCopy.tagline}
-        </p>
+        {/* Brand overlay */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 pointer-events-none select-none">
+          <h1
+            className="font-display text-center"
+            style={{
+              fontWeight:    400,
+              fontSize:      'clamp(3rem, 9vw, 9rem)',
+              letterSpacing: '-0.05em',
+              color:         '#ffffff',
+              lineHeight:    0.9,
+              padding:       '0 6vw',
+            }}
+          >
+            {brandName}
+          </h1>
+          <p
+            style={{
+              fontFamily:    'var(--font-sans)',
+              fontWeight:    500,
+              fontSize:      'clamp(0.7rem, 0.9vw, 0.875rem)',
+              letterSpacing: '-0.02em',
+              color:         '#ffffff',
+              textTransform: 'uppercase',
+            }}
+          >
+            + {introCopy.tagline} +
+          </p>
+        </div>
       </div>
     </motion.div>
   )

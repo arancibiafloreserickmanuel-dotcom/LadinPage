@@ -20,7 +20,7 @@ export default function AdminNav() {
   }, [pathname])
 
   const linkStyle = (active: boolean) => ({
-    color: active ? '#F5F7FA' : '#94a3b8',
+    color: active ? '#000000' : '#6b6f7b',
     fontSize: '0.9rem',
     textDecoration: 'none',
     fontWeight: active ? 500 : 400,
@@ -37,12 +37,12 @@ export default function AdminNav() {
           <span
             style={{
               marginLeft: '0.4rem',
-              background: '#ef4444',
-              color: '#F5F7FA',
+              background: '#e4e6ef',
+              color: '#000000',
               fontSize: '0.7rem',
-              fontWeight: 600,
+              fontWeight: 500,
               padding: '0.1rem 0.45rem',
-              borderRadius: '999px',
+              borderRadius: '87.5px',
             }}
           >
             {unreadCount}

@@ -45,7 +45,7 @@ export default function SecuritySection() {
       ref={sectionRef}
       id="seguridad"
       aria-label="Seguridad"
-      style={{ backgroundColor: '#0A0A0F', padding: '14vh 8vw' }}
+      style={{ backgroundColor: '#f0f1fa', padding: '14vh 8vw' }}
     >
       <div style={{ marginBottom: '9vh' }}>
         <GlowTitle text={securityTitle} />
@@ -63,16 +63,16 @@ export default function SecuritySection() {
             ref={(el) => { pointRefs.current[i] = el }}
             style={{ padding: '28px 24px', textAlign: 'center' }}
           >
-            <p aria-hidden style={{ fontSize: '1.75rem', margin: '0 0 14px' }}>
-              {point.icon}
+            <p aria-hidden style={{ fontSize: '1.5rem', fontWeight: 500, margin: '0 0 14px', color: '#000000' }}>
+              +
             </p>
             <h3
               className="font-display"
-              style={{ color: '#F5F7FA', fontWeight: 300, fontSize: '1.1rem', margin: '0 0 8px' }}
+              style={{ color: '#000000', fontWeight: 400, fontSize: '1.1rem', margin: '0 0 8px' }}
             >
               {point.title}
             </h3>
-            <p style={{ color: '#94a3b8', fontWeight: 300, fontSize: '0.85rem', lineHeight: 1.6, margin: '0 auto', maxWidth: '260px' }}>
+            <p style={{ color: '#6b6f7b', fontWeight: 400, fontSize: '0.85rem', lineHeight: 1.6, margin: '0 auto', maxWidth: '260px' }}>
               {point.description}
             </p>
           </GlassCard>

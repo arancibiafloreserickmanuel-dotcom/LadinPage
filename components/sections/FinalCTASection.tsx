@@ -10,7 +10,7 @@ export default function FinalCTASection() {
       id="cta-final"
       aria-label="Llamado a la acción final"
       style={{
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         minHeight:       '90vh',
         display:         'flex',
         flexDirection:   'column',
@@ -22,7 +22,7 @@ export default function FinalCTASection() {
     >
       <GlowTitle text={ctaTitle} />
 
-      <p style={{ color: '#94a3b8', fontSize: '1.05rem', marginTop: '1.75rem', marginBottom: '3rem' }}>
+      <p style={{ color: '#6b6f7b', fontSize: '1.05rem', marginTop: '1.75rem', marginBottom: '3rem' }}>
         {ctaSubtitle}
       </p>
 
@@ -40,7 +40,7 @@ export default function FinalCTASection() {
           style={{
             background: 'transparent',
             border:     'none',
-            color:      '#94a3b8',
+            color:      '#6b6f7b',
             fontSize:   '0.9rem',
             textDecoration: 'none',
           }}

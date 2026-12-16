@@ -42,7 +42,7 @@ export default function HowItWorksSection() {
       ref={sectionRef}
       id="como-funciona"
       aria-label="Cómo funciona"
-      style={{ backgroundColor: '#0A0A0F', padding: '15vh 8vw' }}
+      style={{ backgroundColor: '#f0f1fa', padding: '15vh 8vw' }}
     >
       <div style={{ marginBottom: '10vh' }}>
         <GlowTitle text={howItWorksTitle} />
@@ -62,7 +62,7 @@ export default function HowItWorksSection() {
             left:     'calc(100% / 6)',
             right:    'calc(100% / 6)',
             height:   '1px',
-            background: 'rgba(255,255,255,0.06)',
+            background: '#ffffff',
             zIndex:   0,
           }}
         />
@@ -82,10 +82,10 @@ export default function HowItWorksSection() {
                 top:           '-2.5rem',
                 left:          '50%',
                 transform:     'translateX(-50%)',
-                fontSize:      '8rem',
-                fontWeight:    700,
-                color:         '#94a3b8',
-                opacity:       0.06,
+                fontSize:      'clamp(5rem, 9vw, 9rem)',
+                fontWeight: 500,
+                color:         '#e4e6ef',
+                opacity:       1,
                 margin:        0,
                 lineHeight:    1,
                 userSelect:    'none',
@@ -97,11 +97,11 @@ export default function HowItWorksSection() {
 
             <h3
               className="font-display"
-              style={{ position: 'relative', color: '#F5F7FA', fontWeight: 300, fontSize: '1.4rem', margin: '64px 0 12px' }}
+              style={{ position: 'relative', color: '#000000', fontWeight: 400, fontSize: '1.4rem', margin: '64px 0 12px' }}
             >
               {step.title}
             </h3>
-            <p style={{ position: 'relative', color: '#94a3b8', fontWeight: 300, fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '320px', margin: '0 auto' }}>
+            <p style={{ position: 'relative', color: '#6b6f7b', fontWeight: 400, fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '320px', margin: '0 auto' }}>
               {step.description}
             </p>
           </div>

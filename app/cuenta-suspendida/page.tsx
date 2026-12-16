@@ -16,7 +16,7 @@ export default function CuentaSuspendidaPage() {
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0A0A0F',
+        backgroundColor: '#f0f1fa',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -38,7 +38,7 @@ export default function CuentaSuspendidaPage() {
           height="40"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#94a3b8"
+          stroke="#6b6f7b"
           strokeWidth="1.5"
           style={{ margin: '0 auto 1.5rem' }}
         >
@@ -49,8 +49,8 @@ export default function CuentaSuspendidaPage() {
         <h1
           className="font-display"
           style={{
-            color: '#F5F7FA',
-            fontWeight: 300,
+            color: '#000000',
+            fontWeight: 400,
             fontSize: 'clamp(1.5rem, 3vw, 2rem)',
             marginBottom: '0.75rem',
           }}
@@ -60,7 +60,7 @@ export default function CuentaSuspendidaPage() {
 
         <p
           style={{
-            color: '#94a3b8',
+            color: '#6b6f7b',
             fontSize: '0.95rem',
             lineHeight: 1.6,
             marginBottom: '2rem',
@@ -75,7 +75,7 @@ export default function CuentaSuspendidaPage() {
           </Link>
           <Link
             href="/"
-            style={{ color: '#94a3b8', fontSize: '0.85rem' }}
+            style={{ color: '#6b6f7b', fontSize: '0.85rem' }}
           >
             {cuentaSuspendidaCopy.homeCta}
           </Link>

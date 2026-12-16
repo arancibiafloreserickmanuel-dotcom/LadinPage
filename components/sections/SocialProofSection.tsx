@@ -43,7 +43,7 @@ export default function SocialProofSection() {
       ref={sectionRef}
       id="proyectos-reales"
       aria-label="Proyectos reales"
-      style={{ backgroundColor: '#0A0A0F', padding: '15vh 8vw' }}
+      style={{ backgroundColor: '#f0f1fa', padding: '15vh 8vw' }}
     >
       <div style={{ marginBottom: '10vh' }}>
         <GlowTitle text={socialProofCopy.title} />
@@ -58,10 +58,10 @@ export default function SocialProofSection() {
             key={project.name}
             ref={(el) => { cardRefs.current[i] = el }}
             style={{
-              borderRadius: '20px',
+              borderRadius: '15px',
               overflow:     'hidden',
-              border:       '1px solid rgba(255,255,255,0.08)',
-              background:   'rgba(255,255,255,0.02)',
+              border:       '1px solid #e4e6ef',
+              background:   '#ffffff',
             }}
           >
             {/* Imagen — si no hay captura real, gradiente con el nombre */}
@@ -74,7 +74,7 @@ export default function SocialProofSection() {
                 justifyContent: 'center',
                 background: project.image
                   ? undefined
-                  : 'linear-gradient(135deg, rgba(29,111,238,0.18) 0%, rgba(124,58,237,0.14) 100%)',
+                  : '#e4e6ef',
               }}
             >
               {project.image ? (
@@ -83,13 +83,13 @@ export default function SocialProofSection() {
                 <p
                   className="font-display"
                   style={{
-                    color:         '#F5F7FA',
-                    fontWeight:    300,
+                    color:         '#000000',
+                    fontWeight: 400,
                     fontSize:      'clamp(1.4rem, 2.5vw, 2rem)',
                     textAlign:     'center',
                     padding:       '0 24px',
                     margin:        0,
-                    letterSpacing: '0.02em',
+                    letterSpacing: '-0.02em',
                   }}
                 >
                   {project.name}
@@ -98,16 +98,16 @@ export default function SocialProofSection() {
             </div>
 
             <div style={{ padding: '28px 32px 32px' }}>
-              <p style={{ color: '#7BAAFF', fontSize: '0.75rem', letterSpacing: '0.15em', textTransform: 'uppercase', margin: '0 0 8px' }}>
+              <p style={{ color: '#000000', fontSize: '0.75rem', letterSpacing: '-0.02em', textTransform: 'uppercase', margin: '0 0 8px' }}>
                 {project.category}
               </p>
               <h3
                 className="font-display"
-                style={{ color: '#F5F7FA', fontWeight: 300, fontSize: '1.3rem', margin: '0 0 12px' }}
+                style={{ color: '#000000', fontWeight: 400, fontSize: '1.3rem', margin: '0 0 12px' }}
               >
                 {project.name}
               </h3>
-              <p style={{ color: '#94a3b8', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
+              <p style={{ color: '#6b6f7b', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
                 {project.description}
               </p>
             </div>

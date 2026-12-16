@@ -7,10 +7,9 @@ export default function Footer() {
   return (
     <footer
       style={{
-        backgroundColor: '#050508',
-        borderTop:       '1px solid rgba(255,255,255,0.06)',
-        color:           '#94a3b8',
-        fontWeight:      300,
+        backgroundColor: '#000000',
+        color:           '#a3a6b3',
+        fontWeight: 400,
         padding:         '8vh 8vw 4vh',
       }}
     >
@@ -20,7 +19,7 @@ export default function Footer() {
       >
         {/* Columna 1 — marca */}
         <div>
-          <p className="font-display" style={{ color: '#F5F7FA', fontWeight: 300, fontSize: '1.3rem', margin: '0 0 10px' }}>
+          <p className="font-display" style={{ color: '#ffffff', fontWeight: 400, fontSize: '1.3rem', margin: '0 0 10px' }}>
             {brandName}
           </p>
           <p style={{ fontSize: '0.85rem', lineHeight: 1.6, margin: 0 }}>
@@ -30,13 +29,13 @@ export default function Footer() {
 
         {/* Columna 2 — links */}
         <div>
-          <p style={{ color: '#F5F7FA', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <p style={{ color: '#ffffff', fontSize: '0.8rem', letterSpacing: '-0.02em', textTransform: 'uppercase', margin: '0 0 16px' }}>
             Navegación
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '10px' }}>
             {footerCopy.navLinks.map((link) => (
               <li key={link.label}>
-                <Link href={link.href} style={{ color: '#94a3b8', fontSize: '0.9rem', textDecoration: 'none' }}>
+                <Link href={link.href} style={{ color: '#a3a6b3', fontSize: '0.9rem', textDecoration: 'none' }}>
                   {link.label}
                 </Link>
               </li>
@@ -46,7 +45,7 @@ export default function Footer() {
 
         {/* Columna 3 — contacto */}
         <div>
-          <p style={{ color: '#F5F7FA', fontSize: '0.8rem', letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <p style={{ color: '#ffffff', fontSize: '0.8rem', letterSpacing: '-0.02em', textTransform: 'uppercase', margin: '0 0 16px' }}>
             Contacto
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '10px' }}>
@@ -62,7 +61,7 @@ export default function Footer() {
           maxWidth:      '1200px',
           margin:        '0 auto',
           paddingTop:    '4vh',
-          borderTop:     '1px solid rgba(255,255,255,0.06)',
+          borderTop:     '1px solid #2b2e3a',
           display:       'flex',
           flexWrap:      'wrap',
           gap:           '16px',
@@ -76,7 +75,7 @@ export default function Footer() {
         </p>
         <div style={{ display: 'flex', gap: '20px' }}>
           {footerCopy.legalLinks.map((link) => (
-            <Link key={link.label} href={link.href} style={{ color: '#94a3b8', textDecoration: 'none' }}>
+            <Link key={link.label} href={link.href} style={{ color: '#a3a6b3', textDecoration: 'none' }}>
               {link.label}
             </Link>
           ))}

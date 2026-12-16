@@ -33,24 +33,11 @@ export default function GlowTitle({ text, style, className = 'font-display' }: G
             y: 0, opacity: 1,
             duration: 1.0, ease: 'power3.out', stagger: 0.16,
             onComplete: () => {
-              words.forEach((el, i) => {
+              words.forEach((el) => {
                 const outer = el.parentElement
                 if (outer) outer.style.overflow = 'visible'
+                el.classList.add('is-visible')
 
-                setTimeout(() => {
-                  el.style.transition = 'text-shadow 1.2s ease-out'
-                  el.style.textShadow = `
-                    0 0 20px rgba(245,247,250,0.9),
-                    0 0 40px rgba(245,247,250,0.6),
-                    0 0 80px rgba(245,247,250,0.35),
-                    0 0 120px rgba(245,247,250,0.15)
-                  `
-                  setTimeout(() => {
-                    el.classList.add('is-visible')
-                    el.style.transition = ''
-                    el.style.textShadow = ''
-                  }, 1200)
-                }, i * 200)
               })
             },
           })
@@ -71,11 +58,11 @@ export default function GlowTitle({ text, style, className = 'font-display' }: G
       style={{
         margin:        0,
         padding:       0,
-        fontWeight:    200,
-        fontSize:      'clamp(2.25rem, 5.5vw, 5rem)',
-        letterSpacing: '0.15em',
-        lineHeight:    1.2,
-        textTransform: 'uppercase',
+        fontWeight:    400,
+        fontSize:      'clamp(2.5rem, 6vw, 6.5rem)',
+        letterSpacing: '-0.02em',
+        lineHeight:    0.95,
+        color:         '#000000',
         textAlign:     'center',
         ...style,
       }}

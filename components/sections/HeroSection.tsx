@@ -70,19 +70,8 @@ export default function HeroSection() {
           </div>
         )}
 
-        {/* ── Fade to next section ──────────────────────────────────────── */}
-        <div
-          aria-hidden="true"
-          style={{
-            position:   'absolute',
-            bottom:     0,
-            left:       0,
-            right:      0,
-            height:     '45vh',
-            background: 'linear-gradient(to bottom, transparent 0%, #0A0A0F 100%)',
-            pointerEvents: 'none',
-          }}
-        />
+        {/* ── Indicador de scroll ───────────────────────────────────────── */}
+        <ScrollHint progress={progressMV} />
       </ScrollCanvas>
     </section>
   )
@@ -90,13 +79,37 @@ export default function HeroSection() {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// Texto sobre la escena 3D oscura: blanco (única excepción al texto negro)
 const beatTextStyle: React.CSSProperties = {
-  fontWeight:  300,
-  fontSize:    'clamp(2rem, 4vw, 4.5rem)',
-  color:       '#f5f7fa',
-  lineHeight:  1.1,
-  letterSpacing: '-0.01em',
-  textShadow:  '0 2px 32px rgba(0,0,0,0.7), 0 0 80px rgba(0,0,0,0.4)',
+  fontWeight:  400,
+  fontSize:    'clamp(2.5rem, 6vw, 7rem)',
+  color:       '#ffffff',
+  lineHeight:  0.95,
+  letterSpacing: '-0.04em',
+}
+
+function ScrollHint({ progress }: { progress: MotionValue<number> }) {
+  const opacity = useTransform(progress, [0, 0.06], [1, 0])
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="absolute left-0 right-0 flex items-center justify-center pointer-events-none"
+      style={{
+        bottom: 'clamp(20px, 4vh, 40px)',
+        opacity,
+        gap: '16px',
+        color: '#ffffff',
+        fontSize: '0.75rem',
+        fontWeight: 500,
+        textTransform: 'uppercase',
+        letterSpacing: '-0.02em',
+      }}
+    >
+      <span>+</span>
+      <span>Scroll para explorar</span>
+      <span>+</span>
+    </motion.div>
+  )
 }
 
 interface BeatLayerProps {

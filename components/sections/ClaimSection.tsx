@@ -36,15 +36,15 @@ export default function ClaimSection() {
   return (
     <section
       ref={sectionRef}
-      className="bg-space flex flex-col items-center justify-center text-center px-6"
+      className="bg-lavender-mist flex flex-col items-center justify-center text-center px-6"
       style={{ paddingTop: '20vh', paddingBottom: '20vh', minHeight: '60vh' }}
     >
       {isReduced ? (
         // Reduce-motion: fade ensemble, no stagger
         <motion.h2
-          className="font-display text-soft-white max-w-4xl"
+          className="font-display text-ink max-w-4xl"
           style={{
-            fontWeight:    200,
+            fontWeight: 400,
             fontSize:      'clamp(2.5rem, 6vw, 7rem)',
             lineHeight:    1.05,
             letterSpacing: '-0.02em',
@@ -58,9 +58,9 @@ export default function ClaimSection() {
       ) : (
         // Normal: word-by-word stagger
         <motion.h2
-          className="font-display text-soft-white max-w-4xl"
+          className="font-display text-ink max-w-4xl"
           style={{
-            fontWeight:    200,
+            fontWeight: 400,
             fontSize:      'clamp(2.5rem, 6vw, 7rem)',
             lineHeight:    1.05,
             letterSpacing: '-0.02em',
@@ -83,7 +83,7 @@ export default function ClaimSection() {
 
       {/* Subheadline — delayed slightly after headline completes */}
       <motion.p
-        className="text-silver-mist mt-8 max-w-2xl"
+        className="text-muted mt-8 max-w-2xl"
         style={{
           fontWeight: 400,
           fontSize:   'clamp(0.95rem, 1.2vw, 1.2rem)',

@@ -106,7 +106,7 @@ export default function NextPageBlock({
         position: 'sticky',
         top: 0,
         height: '100vh',
-        background: '#F5F7FA',
+        background: '#f0f1fa',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -115,9 +115,9 @@ export default function NextPageBlock({
       }}>
         {/* Label */}
         <p style={{
-          color: 'rgba(10,10,15,0.35)',
+          color: '#000000',
           fontSize: '0.65rem',
-          letterSpacing: '0.3em',
+          letterSpacing: '-0.02em',
           textTransform: 'uppercase',
           marginBottom: '28px',
           fontFamily: 'var(--font-body)',
@@ -128,10 +128,10 @@ export default function NextPageBlock({
         {/* Nombre grande */}
         <h2 style={{
           fontFamily: 'var(--font-display)',
-          color: '#0A0A0F',
+          color: '#000000',
           fontSize: 'clamp(2.5rem, 6vw, 6.5rem)',
-          fontWeight: 200,
-          letterSpacing: '0.06em',
+          fontWeight: 400,
+          letterSpacing: '-0.02em',
           textAlign: 'center',
           marginBottom: '64px',
           padding: '0 8vw',
@@ -144,8 +144,8 @@ export default function NextPageBlock({
         <div style={{
           width: '240px',
           height: '2px',
-          background: 'rgba(10,10,15,0.12)',
-          borderRadius: '999px',
+          background: '#e4e6ef',
+          borderRadius: '87.5px',
           overflow: 'hidden',
           marginBottom: '20px',
           position: 'relative',
@@ -157,7 +157,7 @@ export default function NextPageBlock({
             background: `linear-gradient(
               90deg,
               transparent 0%,
-              rgba(10,10,15,0.15) 50%,
+              rgba(255,255,255,0.8) 50%,
               transparent 100%
             )`,
             animation: progress < 0.05
@@ -170,9 +170,9 @@ export default function NextPageBlock({
             style={{
               height: '100%',
               width: '0%',
-              background: '#0A0A0F',
-              borderRadius: '999px',
-              boxShadow: '0 0 8px rgba(10,10,15,0.5)',
+              background: '#000000',
+              borderRadius: '87.5px',
+              
               position: 'relative',
               zIndex: 1,
             }}
@@ -187,16 +187,16 @@ export default function NextPageBlock({
           gap: '6px',
         }}>
           <p style={{
-            color: 'rgba(10,10,15,0.3)',
+            color: '#000000',
             fontSize: '0.65rem',
-            letterSpacing: '0.2em',
+            letterSpacing: '-0.02em',
             textTransform: 'uppercase',
           }}>
             Scroll para continuar
           </p>
           {/* Flecha que rebota para indicar scroll */}
           <div style={{
-            color: 'rgba(10,10,15,0.25)',
+            color: '#000000',
             fontSize: '1.2rem',
             animation: 'bounceArrow 1.2s ease-in-out infinite',
           }}>
@@ -211,7 +211,7 @@ export default function NextPageBlock({
           complete. Si SCROLL_NEEDED cambia, ajustar esta altura también. */}
       <div style={{
         height: '400vh',
-        background: '#F5F7FA',
+        background: '#f0f1fa',
         pointerEvents: 'none',
       }} />
 
