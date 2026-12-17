@@ -5,7 +5,7 @@
 **Tema:** claro. Referencia de estilo: Lusion (lusion.co).
 **Animaciones:** ver [ANIMACIONES.md](ANIMACIONES.md) (incluye el efecto Goey de los botones negros).
 
-> **Regla de color:** la interfaz es 100 % acromática (lavanda, blanco, negro, grises). **No se usan colores chillones** — ni azul eléctrico, ni verde lima, ni violeta. *(Única excepción: el efecto Goey de los botones negros, que muestra una luz amarillo/azul solo al pasar el cursor — ver [ANIMACIONES.md](ANIMACIONES.md).)* Los únicos colores saturados permitidos viven *dentro* de las imágenes/frames 3D, nunca en la interfaz. Los estados (éxito/error) se resuelven con texto, iconos y peso tipográfico, no con colores de marca.
+> **Regla de color:** la interfaz es acromática (lavanda, blanco, negro, grises) con **un único color de marca: azul mar oscuro `#0b2a4a`** (controles interactivos) y el rojo sol `#e5412d` solo como acento puntual. **No se usan colores chillones** — ni azul eléctrico, ni verde lima, ni violeta. *(Única excepción: el efecto Goey de los botones negros, que muestra una luz amarillo/azul solo al pasar el cursor — ver [ANIMACIONES.md](ANIMACIONES.md).)* Los únicos colores saturados permitidos viven *dentro* de las imágenes/frames 3D, nunca en la interfaz. Los estados (éxito/error) se resuelven con texto, iconos y peso tipográfico, no con colores de marca.
 
 ---
 
@@ -21,6 +21,9 @@
 | Haze | `#e4e6ef` | `--color-haze` | Bordes, divisores, estados deshabilitados |
 | Slate Hollow | `#34393f` | `--color-slate-hollow` | Bandas oscuras, overlays, modales |
 | Muted | `#6b6f7b` | `--color-muted` | Placeholder y texto de apoyo muy secundario (único gris de texto permitido) |
+| **Azul mar oscuro** | `#0b2a4a` | `--color-sea-navy` (hsl 209 74% 16%) | **Color de marca para controles interactivos**: botón de alternancia líquido y barra deslizante líquida (estado activo/relleno). También en las caras laterales de los cubos Rubik de precios. Ver [ANIMACIONES.md → Controles líquidos](ANIMACIONES.md). |
+| Rojo sol | `#e5412d` | `--color-sun-red` | Acento puntual: caras de los cubos Rubik, tachado del precio «normal» (marketing «GRATIS»). Nunca como fondo de interfaz. |
+| Gris riel | `#d6d8e3` | `--color-rail` | Riel/pista inactiva de la barra líquida y del botón de alternancia apagado |
 
 ### Superficies
 
@@ -128,6 +131,9 @@ Fondo `#ffffff` o lavanda, radio 18px, borde 1px `#e4e6ef`, texto 16px/400, plac
 
 ### Cabecera
 Transparente sobre el lienzo, 24–32px de padding vertical. Logo (wordmark) a la izquierda, línea descriptiva corta al centro, acción (píldora) + `MENU` a la derecha. Sin fondo, sin borde, sin sombra: es tipográfica, no arquitectónica.
+
+### Controles líquidos (alternancia y barra)
+Botón de alternancia y barra deslizante con efecto «gota de líquido», en **azul mar oscuro `#0b2a4a`** sobre riel gris `#d6d8e3` y perilla blanca de vidrio. Componentes: `components/ui/LiquidToggle.tsx` (p. ej. Pago único / Suscripción) y `components/ui/LiquidSlider.tsx` (p. ej. presupuesto, equipo). **Siempre que se pida una barra de movimiento o un botón de alternancia, usar estos dos**; el código y su funcionamiento están en [ANIMACIONES.md → Controles líquidos](ANIMACIONES.md).
 
 ### Indicador de scroll
 `SCROLL PARA EXPLORAR` centrado, 12–14px/500, MAYÚSCULAS, flanqueado por signos `+`. Sin fondo.

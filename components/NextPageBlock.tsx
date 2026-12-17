@@ -1,15 +1,18 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import LiquidBackground from '@/components/ui/LiquidBackground'
 
 interface NextPageBlockProps {
   nextSlug: string
   nextName: string
-  basePath: string
+  basePath?: string
+  /** Ruta completa (si se da, ignora basePath/nextSlug para navegar) */
+  href?: string
 }
 
 export default function NextPageBlock({
-  nextSlug, nextName, basePath
+  nextSlug, nextName, basePath = '', href
 }: NextPageBlockProps) {
   const router = useRouter()
   const progressRef = useRef<HTMLDivElement>(null)
@@ -59,7 +62,7 @@ export default function NextPageBlock({
                 document.body.style.opacity = '0'
 
                 setTimeout(() => {
-                  router.push(`${basePath}/${nextSlug}`) // sin scroll:false aquí
+                  router.push(href ?? `${basePath}/${nextSlug}`) // sin scroll:false aquí
                   // Restaurar opacity DESPUÉS de que la navegación se dispare,
                   // con un pequeño delay para no interferir
                   setTimeout(() => {
@@ -97,38 +100,61 @@ export default function NextPageBlock({
       io.disconnect()
       if (handleScroll) window.removeEventListener('scroll', handleScroll)
     }
-  }, [nextSlug, basePath, router])
+  }, [nextSlug, basePath, href, router])
 
   return (
     <>
+      {/* Desvanecido: el negro sube suavemente desde la sección anterior (sin línea de corte arriba) */}
+      <div aria-hidden="true" style={{
+        height: '22vh',
+        marginTop: '-22vh',
+        position: 'relative',
+        zIndex: 9,
+        pointerEvents: 'none',
+        background: 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.02) 15%, rgba(0,0,0,0.08) 30%, rgba(0,0,0,0.22) 48%, rgba(0,0,0,0.46) 64%, rgba(0,0,0,0.74) 80%, rgba(0,0,0,0.93) 92%, #000000 100%)',
+      }} />
+
       {/* Bloque visible sticky */}
       <div id={`next-block-${nextSlug}`} style={{
         position: 'sticky',
         top: 0,
         height: '100vh',
-        background: '#f0f1fa',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
+        background: '#000000',
+        overflow: 'hidden',
         zIndex: 10,
       }}>
+        <LiquidBackground />
+        {/* difumina el borde superior de la imagen para que no se vea su línea */}
+        <div aria-hidden="true" style={{
+          position: 'absolute', top: 0, left: 0, right: 0, height: '38vh', zIndex: 1, pointerEvents: 'none',
+          background: 'linear-gradient(to bottom, #000000 0%, rgba(0,0,0,0.93) 12%, rgba(0,0,0,0.74) 28%, rgba(0,0,0,0.46) 46%, rgba(0,0,0,0.22) 64%, rgba(0,0,0,0.08) 80%, rgba(0,0,0,0) 100%)',
+        }} />
+        <div style={{
+          position: 'relative',
+          zIndex: 1,
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          pointerEvents: 'none',
+        }}>
         {/* Label */}
         <p style={{
-          color: '#000000',
+          color: '#ffffff',
           fontSize: '0.65rem',
           letterSpacing: '-0.02em',
           textTransform: 'uppercase',
           marginBottom: '28px',
           fontFamily: 'var(--font-body)',
         }}>
-          Siguiente
+          Página siguiente
         </p>
 
         {/* Nombre grande */}
         <h2 style={{
           fontFamily: 'var(--font-display)',
-          color: '#000000',
+          color: '#ffffff',
           fontSize: 'clamp(2.5rem, 6vw, 6.5rem)',
           fontWeight: 400,
           letterSpacing: '-0.02em',
@@ -144,7 +170,7 @@ export default function NextPageBlock({
         <div style={{
           width: '240px',
           height: '2px',
-          background: '#e4e6ef',
+          background: 'rgba(255,255,255,0.22)',
           borderRadius: '87.5px',
           overflow: 'hidden',
           marginBottom: '20px',
@@ -170,7 +196,7 @@ export default function NextPageBlock({
             style={{
               height: '100%',
               width: '0%',
-              background: '#000000',
+              background: '#ffffff',
               borderRadius: '87.5px',
               
               position: 'relative',
@@ -187,7 +213,7 @@ export default function NextPageBlock({
           gap: '6px',
         }}>
           <p style={{
-            color: '#000000',
+            color: '#ffffff',
             fontSize: '0.65rem',
             letterSpacing: '-0.02em',
             textTransform: 'uppercase',
@@ -196,12 +222,13 @@ export default function NextPageBlock({
           </p>
           {/* Flecha que rebota para indicar scroll */}
           <div style={{
-            color: '#000000',
+            color: '#ffffff',
             fontSize: '1.2rem',
             animation: 'bounceArrow 1.2s ease-in-out infinite',
           }}>
             ↓
           </div>
+        </div>
         </div>
       </div>
 
@@ -211,7 +238,7 @@ export default function NextPageBlock({
           complete. Si SCROLL_NEEDED cambia, ajustar esta altura también. */}
       <div style={{
         height: '400vh',
-        background: '#f0f1fa',
+        background: '#000000',
         pointerEvents: 'none',
       }} />
 

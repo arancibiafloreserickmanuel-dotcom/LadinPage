@@ -1,9 +1,11 @@
+import ScrollToTop from '@/components/ScrollToTop'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import SmoothScrollProvider from '@/components/SmoothScrollProvider'
 import Navbar from '@/components/ui/Navbar'
 import Footer from '@/components/Footer'
+import WaterRipples from '@/components/WaterRipples'
 import { seoCopy } from '@/content/copy'
 
 const inter = Inter({
@@ -65,6 +67,8 @@ export default function RootLayout({
           <Footer />
         </SmoothScrollProvider>
         <Navbar />
+        <WaterRipples />
+        <ScrollToTop />
       </body>
     </html>
   )

@@ -9,6 +9,8 @@ import type { PricingBranch } from '@/content/pricing'
 import { useMotionPreferences } from '@/lib/motion'
 import GlassCard from '@/components/ui/GlassCard'
 import PrimaryButton from '@/components/ui/PrimaryButton'
+import PlansSection from '@/components/sections/PlansSection'
+import FAQSection from '@/components/sections/FAQSection'
 
 // Camino B (B1-F3): quien llega directo a /pricing sin haber elegido
 // categoría antes responde este formulario corto — es obligatorio, no hay
@@ -16,7 +18,17 @@ import PrimaryButton from '@/components/ui/PrimaryButton'
 // B1-F8 Pendiente 2: se agregó una tercera pregunta (tipo de negocio dentro
 // de la categoría), oculta hasta elegir categoría — sus opciones dependen
 // de qué categoría se eligió, así que no puede mostrarse antes.
-export default function PricingIntakePage() {
+export default function PricingPage() {
+  return (
+    <main style={{ background: '#f0f1fa' }}>
+      <PlansSection />
+      <FAQSection />
+      <PricingIntake />
+    </main>
+  )
+}
+
+function PricingIntake() {
   const router = useRouter()
   const { reduceMotion } = useMotionPreferences()
   const [categorySlug, setCategorySlug] = useState('')
@@ -41,14 +53,14 @@ export default function PricingIntakePage() {
   }
 
   return (
-    <main
+    <section
       style={{
-        minHeight: '100vh',
+        minHeight: '80vh',
         background: '#f0f1fa',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '10vh 6vw',
+        padding: '4vh 6vw 14vh',
       }}
     >
       <GlassCard
@@ -172,6 +184,6 @@ export default function PricingIntakePage() {
           </PrimaryButton>
         </form>
       </GlassCard>
-    </main>
+    </section>
   )
 }

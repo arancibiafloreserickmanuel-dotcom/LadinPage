@@ -7,6 +7,7 @@ import { Category } from '@/content/categories'
 import { getPricingPlans, type PricingBranch, type PricingPlan } from '@/content/pricing'
 import { pricingCopy, pricingAiCopy } from '@/content/copy'
 import PrimaryButton from '@/components/ui/PrimaryButton'
+import { LiquidChoice } from '@/components/ui/LiquidToggle'
 import FAQAccordion from '@/components/ui/FAQAccordion'
 import { useMotionPreferences } from '@/lib/motion'
 import { getLenis } from '@/lib/lenis'
@@ -243,45 +244,16 @@ export default function PricingPageClient({ category, slug }: Props) {
           </p>
 
           {/* ── Selector Empresas / Personal ──────────────────────────── */}
-          <div
-            role="tablist"
-            aria-label="Tipo de plan"
-            style={{
-              display:      'inline-flex',
-              gap:          '6px',
-              marginTop:    '2.5rem',
-              padding:      '6px',
-              borderRadius: '87.5px',
-              background:   '#ffffff',
-              border:       '1px solid #e4e6ef',
-            }}
-          >
-            {(Object.keys(pricingCopy.branchTabs) as PricingBranch[]).map((key) => {
-              const isActive = branch === key
-              return (
-                <button
-                  key={key}
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setBranch(key)}
-                  style={{
-                    padding:      '0.55rem 1.6rem',
-                    borderRadius: '87.5px',
-                    border:       'none',
-                    fontSize:     '0.9rem',
-                    fontWeight:   isActive ? 500 : 400,
-                    cursor:       'pointer',
-                    background:   isActive ? '#000000' : 'transparent',
-                    color:        isActive ? '#ffffff' : '#6b6f7b',
-                    boxShadow:    'none',
-                    transition:   'background 200ms ease, color 200ms ease, box-shadow 200ms ease',
-                  }}
-                >
-                  {pricingCopy.branchTabs[key]}
-                </button>
-              )
-            })}
-          </div>
+          <LiquidChoice
+            ariaLabel="Tipo de plan"
+            value={branch}
+            onChange={(v) => setBranch(v as PricingBranch)}
+            options={[
+              { value: 'empresas', label: pricingCopy.branchTabs.empresas },
+              { value: 'personal', label: pricingCopy.branchTabs.personal },
+            ]}
+            style={{ marginTop: '2.5rem' }}
+          />
         </div>
 
         {/* ── Planes ────────────────────────────────────────────────── */}

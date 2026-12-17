@@ -12,7 +12,7 @@ export default function PricingOverview() {
     requestAnimationFrame(() => {
       window.scrollTo(0, 0)
     })
-    router.push('/#pricing-overview', { scroll: false })
+    router.replace('/pricing')
   }, [])
 
   return (

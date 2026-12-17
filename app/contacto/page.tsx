@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { brandName } from '@/content/copy'
 import ContactoPageClient from './ContactoPageClient'
+import NextPageBlock from '@/components/NextPageBlock'
 
 export const metadata: Metadata = {
   title: `Contáctanos — ${brandName}`,
@@ -27,10 +28,13 @@ export default async function ContactoPage() {
   }
 
   return (
-    <ContactoPageClient
-      userId={user?.id ?? null}
-      defaultName={defaultName}
-      defaultEmail={defaultEmail}
-    />
+    <>
+      <ContactoPageClient
+        userId={user?.id ?? null}
+        defaultName={defaultName}
+        defaultEmail={defaultEmail}
+      />
+      <NextPageBlock nextSlug="precios" nextName="Precios" href="/pricing" />
+    </>
   )
 }

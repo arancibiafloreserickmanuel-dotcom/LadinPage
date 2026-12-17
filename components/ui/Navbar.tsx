@@ -164,6 +164,13 @@ export default function Navbar() {
     })
   }, [])
 
+  // Avisa a la escena pixel de la mascota cuando el usuario enciende/apaga el sonido
+  const soundMounted = useRef(false)
+  useEffect(() => {
+    if (!soundMounted.current) { soundMounted.current = true; return }
+    window.dispatchEvent(new CustomEvent('ladin:sound', { detail: { on: soundOn } }))
+  }, [soundOn])
+
   // Cierra el panel con Escape
   useEffect(() => {
     if (!menuOpen) return
@@ -268,8 +275,10 @@ export default function Navbar() {
               <PanelLink onClick={() => { closeMenu(); handleBack() }}>{navbarCopy.back}</PanelLink>
             )}
             <PanelLink onClick={() => { closeMenu(); handleCategorias() }}>{navbarCopy.categorias}</PanelLink>
+            <PanelLink href="/nosotros" active={pathname === '/nosotros'} onClick={closeMenu}>Nosotros</PanelLink>
+            <PanelLink href="/proyectos" active={pathname.startsWith('/proyectos')} onClick={closeMenu}>Proyectos</PanelLink>
+            <PanelLink href="/contacto" active={pathname === '/contacto'} onClick={closeMenu}>{'Contáctanos'}</PanelLink>
             <PanelLink href="/pricing" active={pathname.startsWith('/pricing')} onClick={closeMenu}>{navbarCopy.precios}</PanelLink>
-            <PanelLink href="/contacto" active={pathname === '/contacto'} onClick={closeMenu}>{navbarCopy.contacto}</PanelLink>
 
             <div style={{ marginTop: '16px' }}>
               <SessionButton user={user} onSignIn={() => { handleSignIn(); closeMenu() }} />

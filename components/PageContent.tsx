@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import IntroSection from '@/components/sections/IntroSection'
-import HeroSection from '@/components/sections/HeroSection'
+import { AnimatePresence } from 'framer-motion'
+import PixelIntro from '@/components/sections/PixelIntro'
+import PhoneWorldSection from '@/components/sections/PhoneWorldSection'
 import CategoriesSection from '@/components/sections/CategoriesSection'
 
 export default function PageContent() {
@@ -74,46 +74,18 @@ export default function PageContent() {
     }
   }, [])
 
-  const handleIntroComplete = useCallback(() => setIntroDone(true), [])
-
-  if (skipRef.current) {
-    return (
-      <>
-        <div style={{ opacity: 1 }}>
-          <HeroSection />
-        </div>
-        <CategoriesSection isReturning={hasZoomReturn} />
-      </>
-    )
-  }
+  // La intro es ahora la escena pixel de la mascota (PixelIntro): una pantalla completa propia,
+  // antes de "Elige tu área". El mundo (frames) va después de las áreas.
+  const skipFromUrl = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('skip-intro')
+  const startDone = skipFromUrl || skipRef.current || isReturning || hasZoomReturn
 
   return (
     <>
-      <div
-        id="intro-hero-wrapper"
-        suppressHydrationWarning
-        style={{
-          visibility:    isReturning ? 'hidden' : 'visible',
-          pointerEvents: isReturning ? 'none'   : 'auto',
-        }}
-      >
-        <AnimatePresence>
-          {!introDone && !isReturning && (
-            <IntroSection key="intro" onComplete={handleIntroComplete} />
-          )}
-        </AnimatePresence>
-
-        <motion.div
-          suppressHydrationWarning
-          initial={{ opacity: 0 }}
-          animate={{ opacity: introDone ? 1 : 0 }}
-          transition={{ duration: 0.8, ease: 'easeInOut' }}
-        >
-          <HeroSection />
-        </motion.div>
-      </div>
-
+      <PixelIntro startDone={startDone} />
       <CategoriesSection isReturning={hasZoomReturn} />
+
+      {/* Mundo (frames con scroll): después de las áreas y antes de los planes */}
+      <PhoneWorldSection />
     </>
   )
 }

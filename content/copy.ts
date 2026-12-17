@@ -479,9 +479,8 @@ export const footerCopy = {
   tagline: 'Construido para tu negocio.',
   navLinks: [
     { label: 'Categorías', href: '/#categories-section' },
-    { label: 'Precios', href: '/#pricing-overview' },
-    { label: 'Cómo funciona', href: '/#como-funciona' },
-    { label: 'FAQ', href: '/#faq' },
+    { label: 'Precios', href: '/pricing' },
+    { label: 'FAQ', href: '/pricing#faq' },
     { label: 'Contacto', href: '/contacto' },
   ],
   contactEmail: 'hola@tudominio.com', // TODO B1: email de contacto real

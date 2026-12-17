@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# modelos de IA descargados (pesados)
+/retrato-nosotros/modelos/

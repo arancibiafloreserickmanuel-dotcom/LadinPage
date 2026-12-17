@@ -135,7 +135,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
       left: ${rect.left}px;
       width: ${rect.width}px;
       height: ${rect.height}px;
-      border-radius: 100px;
+      border-radius: 24px;
       overflow: hidden;
       z-index: 9999;
       pointer-events: none;
@@ -216,12 +216,13 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
         </h2>
       </div>
 
-      {/* ── Cards grid — 480px altura, 64px gap, 8vw padding, max 1500px ── */}
+      {/* ── Cards grid — tarjetas apaisadas, radio 24px, gap corto ── */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 max-w-[1500px] mx-auto pb-24"
-        style={{ gap: '72px 32px', paddingLeft: 'max(24px, 8vw)', paddingRight: 'max(24px, 8vw)' }}
+        className="grid grid-cols-1 sm:grid-cols-2 max-w-[1600px] mx-auto pb-24"
+        style={{ gap: '56px 24px', paddingLeft: 'max(16px, 5vw)', paddingRight: 'max(16px, 5vw)' }}
       >
         {categories.map((cat) => {
+          const tags = cat.businesses.slice(0, 6).map((b) => b.name).join(' • ')
           return (
             <div
               key={cat.id}
@@ -241,35 +242,37 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
               {/* Imagen sola — el ref mide exactamente esta caja para el zoom */}
               <div
                 ref={(el) => { cardRefs.current[cat.id] = el }}
-                className="relative overflow-hidden h-[280px] sm:h-[480px] w-full"
-                style={{
-                  borderRadius: '100px',
-                }}
+                className="relative overflow-hidden w-full"
+                style={{ borderRadius: '24px', aspectRatio: '1.54 / 1' }}
               >
                 {cat.portada && (
                   <Image
                     src={cat.portada}
                     alt={cat.name}
                     fill
-                    sizes="(max-width: 639px) 100vw, (max-width: 1500px) 50vw, 700px"
+                    sizes="(max-width: 639px) 100vw, 700px"
                     className="object-cover object-center"
                     priority={categories.indexOf(cat) < 4}
                   />
                 )}
               </div>
 
-              {/* Nombre e info DEBAJO de la imagen */}
-              <div style={{ paddingTop: '16px', paddingLeft: '24px' }}>
+              {/* Etiquetas + nombre DEBAJO de la imagen */}
+              <div style={{ paddingTop: '40px' }}>
                 <p
-                  className="font-display"
-                  style={{ color: '#000000', fontWeight: 500, fontSize: 'clamp(1.1rem, 1.8vw, 1.5rem)', lineHeight: 1.2, margin: 0 }}
+                  style={{
+                    color: '#000000', fontSize: '0.75rem', fontWeight: 400, lineHeight: 1.3,
+                    letterSpacing: '-0.01em', textTransform: 'uppercase', margin: 0,
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                  }}
                 >
-                  {cat.name}
+                  {tags || `${cat.businesses.length} soluciones`}
                 </p>
                 <p
-                  style={{ color: '#6b6f7b', fontSize: '0.8rem', fontWeight: 400, marginTop: '0.3rem', letterSpacing: '-0.02em' }}
+                  className="font-display"
+                  style={{ color: '#000000', fontWeight: 400, fontSize: 'clamp(1.5rem, 2.6vw, 2.25rem)', lineHeight: 1.1, letterSpacing: '-0.03em', margin: '6px 0 0' }}
                 >
-                  {cat.businesses.length} soluciones
+                  {cat.name}
                 </p>
               </div>
             </div>

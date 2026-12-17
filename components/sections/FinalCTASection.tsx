@@ -1,10 +1,14 @@
 'use client'
 
+import { useState } from 'react'
 import { ctaTitle, ctaSubtitle, contactPlaceholders } from '@/content/copy'
+import { briefCopy } from '@/content/brief'
+import BriefWizard from '@/components/brief/BriefWizard'
 import GlowTitle from '@/components/ui/GlowTitle'
-import PrimaryButton from '@/components/ui/PrimaryButton'
+import DemoButton from '@/components/ui/DemoButton'
 
 export default function FinalCTASection() {
+  const [briefOpen, setBriefOpen] = useState(false)
   return (
     <section
       id="cta-final"
@@ -27,10 +31,13 @@ export default function FinalCTASection() {
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.25rem' }}>
-        {/* TODO B1: conectar a formulario de "Agendar demo" funcional */}
-        <PrimaryButton size="lg" href={contactPlaceholders.demoHref}>
-          Agendar demo
-        </PrimaryButton>
+        {/* Precio tachado + GRATIS (marketing) */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12, color: '#6b6f7b', fontSize: '0.95rem' }}>
+          <span>Demo personalizada</span>
+          <span style={{ textDecoration: 'line-through', textDecorationColor: '#e5412d', textDecorationThickness: '2px' }}>{briefCopy.regularPrice}</span>
+          <span style={{ background: '#000', color: '#fff', borderRadius: 87.5, padding: '4px 14px', fontSize: '0.85rem' }}>{briefCopy.free}</span>
+        </div>
+        <DemoButton onClick={() => setBriefOpen(true)} />
 
         {/* TODO B1: número de WhatsApp real */}
         <a
@@ -48,6 +55,7 @@ export default function FinalCTASection() {
           Hablar por WhatsApp
         </a>
       </div>
+      <BriefWizard open={briefOpen} onClose={() => setBriefOpen(false)} />
     </section>
   )
 }
