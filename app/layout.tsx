@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import SmoothScrollProvider from '@/components/SmoothScrollProvider'
+import SfxProvider from '@/components/SfxProvider'
 import Navbar from '@/components/ui/Navbar'
 import Footer from '@/components/Footer'
 import WaterRipples from '@/components/WaterRipples'
@@ -69,6 +70,7 @@ export default function RootLayout({
         <Navbar />
         <WaterRipples />
         <ScrollToTop />
+        <SfxProvider />
       </body>
     </html>
   )

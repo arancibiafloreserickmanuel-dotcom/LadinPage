@@ -15,6 +15,8 @@ export interface Project {
   logo?: string
   video?: string
   poster?: string
+  /** Videos adicionales (se muestran justo después de `video`, mismo comportamiento) */
+  moreVideos?: string[]
   /** Las imágenes son capturas de celular: se muestran dentro de un marco de celular */
   phone?: boolean
   /** Texto junto a cada imagen (mismo orden que images); vacío = espacio reservado */
@@ -54,6 +56,8 @@ export const projects: Project[] = [
     url: 'https://micelio-cafe-sucre.pages.dev',
     cover: '/proyectos/micelio/cover.webp',
     logo: '/proyectos/micelio/logo.png',
+    video: '/proyectos/micelio/anuncio.mp4',
+    moreVideos: ['/proyectos/micelio/anuncio-dueno.mp4'],
     services: ['Diseño de interfaz', 'Web app instalable (PWA)', 'Pedidos, caja e inventario', 'Recetas y modo voz', 'Asistente con IA', 'Panel de administración'],
     design: 'Una libreta de café: papel, trazos de bolígrafo, resaltadores y notas pegadas, con hojas que se pasan al cambiar de pantalla. Está pensada para el personal que trabaja de pie y con prisa, sobre todo desde el celular, así que lo importante se ve grande y se toca fácil.',
     images: ['/proyectos/micelio/01.webp','/proyectos/micelio/02.webp','/proyectos/micelio/03.webp','/proyectos/micelio/04.webp','/proyectos/micelio/05.webp','/proyectos/micelio/06.webp','/proyectos/micelio/07.webp','/proyectos/micelio/08.webp','/proyectos/micelio/09.webp','/proyectos/micelio/10.webp','/proyectos/micelio/11.webp','/proyectos/micelio/12.webp','/proyectos/micelio/13.webp'],

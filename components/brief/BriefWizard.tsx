@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { setMusicTrack } from '@/lib/music'
 import { AnimatePresence, motion } from 'framer-motion'
 import { categories } from '@/content/categories'
 import { briefCopy, exportOptions, flagQuestions, fontList, getCategoryBrief } from '@/content/brief'
@@ -9,6 +10,9 @@ import { planTiers } from '@/content/plans'
 import { createClient } from '@/lib/supabase/client'
 import { getLenis } from '@/lib/lenis'
 import LiquidToggle from '@/components/ui/LiquidToggle'
+import WheelPicker from '@/components/ui/WheelPicker'
+import FluidDockPicker from '@/components/ui/FluidDockPicker'
+import { CheckList, RadioList } from '@/components/ui/LiquidCheck'
 import LiquidSlider from '@/components/ui/LiquidSlider'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 import BlossomPicker from '@/components/ui/BlossomPicker'
@@ -45,15 +49,15 @@ interface Answers {
   refs: string
   meet: string
   when: string
-  email: string
   phone: string
+  instagram: string
 }
 
 const initial: Answers = {
   name: '', business: '', noBizName: false, categoryId: '', bizType: '', team: 3, pain: '', modules: [], flags: {},
   budget: 3000, payModel: '', sysState: '', sysName: '', exportable: [], codeAccess: '', collab: '',
   hasLogo: '', logoFiles: [], palette: [], noPalette: false, font: '', files: [], refs: '', meet: '', when: '',
-  email: '', phone: '',
+  phone: '', instagram: '',
 }
 
 type Kind = 'welcome' | 'step' | 'review'
@@ -77,6 +81,7 @@ const fmtBs = (n: number) => 'Bs. ' + n.toLocaleString('es-BO')
 // Rango del presupuesto según el modelo: el mínimo es el plan más barato de cada modelo.
 const MIN_UNICO = Math.min(...planTiers.map((t) => t.offers.unico.price))
 const MIN_SUB = Math.min(...planTiers.map((t) => t.offers.suscripcion.price))
+const DEFAULT_SUB = 200 // la barra mensual arranca en Bs. 200 (el mínimo sigue siendo MIN_SUB)
 const isSub = (a: Answers) => a.payModel === 'Suscripción mensual'
 const budgetRange = (a: Answers) => (isSub(a)
   ? { min: MIN_SUB, max: 1500, step: 10, fmt: (n: number) => `${fmtBs(n)}/mes` }
@@ -84,28 +89,8 @@ const budgetRange = (a: Answers) => (isSub(a)
 const budgetText = (a: Answers) => { const r = budgetRange(a); return r.fmt(a.budget) + (a.budget >= r.max ? '+' : '') }
 
 // ── piezas de UI ────────────────────────────────────────────────────────────
-function Chips({ options, value, onChange, multi }: { options: string[]; value: string | string[]; onChange: (v: string) => void; multi?: boolean }) {
-  const isOn = (o: string) => (multi ? (value as string[]).includes(o) : value === o)
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-      {options.map((o) => (
-        <button
-          key={o}
-          type="button"
-          onClick={() => onChange(o)}
-          aria-pressed={isOn(o)}
-          style={{
-            padding: '12px 22px', borderRadius: '87.5px', cursor: 'pointer', fontSize: '1rem',
-            border: `1px solid ${isOn(o) ? INK : LINE}`, background: isOn(o) ? INK : '#fff', color: isOn(o) ? '#fff' : INK,
-            transition: 'background 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease',
-          }}
-        >
-          {multi && <span style={{ marginRight: 8, opacity: isOn(o) ? 1 : 0.35 }}>{isOn(o) ? '✓' : '+'}</span>}
-          {o}
-        </button>
-      ))}
-    </div>
-  )
+function Chips({ options, value, onChange }: { options: string[]; value: string | string[]; onChange: (v: string) => void; multi?: boolean }) {
+  return <RadioList options={options} value={value as string} onChange={onChange} />
 }
 
 const bigInput: React.CSSProperties = {
@@ -150,6 +135,9 @@ function textOn(hex: string) {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#000' : '#fff'
 }
+const igHandle = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '')
+const igOk = (s: string) => /^[A-Za-z0-9._]{2,30}$/.test(igHandle(s))
+const waOk = (s: string) => s.replace(/\D/g, '').length >= 7
 const isHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s)
 
 function ColorStep({ a, set }: { a: Answers; set: <K extends keyof Answers>(k: K, v: Answers[K]) => void }) {
@@ -279,7 +267,11 @@ function buildSteps(): Step[] {
       id: 'category', valid: (a) => !!a.categoryId,
       prompt: (a) => `¿En qué área está ${a.business.trim() || 'tu negocio'}? Así adaptamos las preguntas.`,
       body: (a, set) => (
-        <Chips options={categories.map((c) => c.name)} value={catOf(a)?.name ?? ''} onChange={(n) => { set('categoryId', categories.find((c) => c.name === n)!.id); set('bizType', ''); set('modules', []) }} />
+        <FluidDockPicker
+          items={categories.map((c) => ({ id: c.id, image: c.portada ?? c.businesses[0]?.image ?? '', title: c.name }))}
+          chosen={a.categoryId}
+          onChoose={(id) => { if (id !== a.categoryId) { set('categoryId', id); set('bizType', ''); set('modules', []) } }}
+        />
       ),
     },
     {
@@ -290,7 +282,11 @@ function buildSteps(): Step[] {
         const other = a.bizType !== '' && !names.includes(a.bizType)
         return (
           <div>
-            <Chips options={[...names, 'Otro']} value={other ? 'Otro' : a.bizType} onChange={(n) => set('bizType', n === 'Otro' ? ' ' : n)} />
+            <WheelPicker
+              items={[...(catOf(a)?.businesses ?? []).map((b) => ({ id: b.name, label: b.name, image: b.image })), { id: 'Otro', label: 'Otro' }]}
+              chosen={other ? 'Otro' : a.bizType}
+              onChoose={(n) => set('bizType', n === 'Otro' ? ' ' : n)}
+            />
             {other && <input autoFocus={ok} style={{ ...bigInput, marginTop: 22 }} value={a.bizType.trim() === '' ? '' : a.bizType} onChange={(e) => set('bizType', e.target.value || ' ')} placeholder="Cuéntanos cuál" aria-label="Otro tipo de negocio" />}
           </div>
         )
@@ -308,7 +304,7 @@ function buildSteps(): Step[] {
     {
       id: 'modules', optional: true,
       prompt: (a) => `Para un negocio de ${catOf(a)?.name ?? 'tu área'}, esto suele servir. Marca lo que te interesa.`,
-      body: (a, set) => <Chips multi options={getCategoryBrief(a.categoryId).modules} value={a.modules} onChange={(m) => set('modules', a.modules.includes(m) ? a.modules.filter((x) => x !== m) : [...a.modules, m])} />,
+      body: (a, set) => <CheckList options={getCategoryBrief(a.categoryId).modules} value={a.modules} onChange={(m) => set('modules', m)} />,
     },
     {
       id: 'flags', optional: true,
@@ -324,7 +320,7 @@ function buildSteps(): Step[] {
       prompt: () => '¿Cómo prefieres pagarlo? Así ajustamos el rango de presupuesto.',
       body: (a, set) => (
         <Chips options={['Pago único', 'Suscripción mensual', 'No sé, asesórenme']} value={a.payModel}
-          onChange={(v) => { set('payModel', v); set('budget', v === 'Suscripción mensual' ? MIN_SUB : MIN_UNICO) }} />
+          onChange={(v) => { set('payModel', v); set('budget', v === 'Suscripción mensual' ? Math.max(MIN_SUB, DEFAULT_SUB) : MIN_UNICO) }} />
       ),
     },
     {
@@ -348,7 +344,7 @@ function buildSteps(): Step[] {
           <input style={bigInput} value={a.sysName} onChange={(e) => set('sysName', e.target.value)} placeholder="¿Cómo se llama el sistema?" aria-label="Nombre del sistema actual" />
           <div>
             <p style={{ margin: '0 0 10px', color: MUTED, fontSize: '0.85rem' }}>¿Se pueden exportar sus datos? (marca todo lo que aplique)</p>
-            <Chips multi options={exportOptions} value={a.exportable} onChange={(m) => set('exportable', a.exportable.includes(m) ? a.exportable.filter((x) => x !== m) : [...a.exportable, m])} />
+            <CheckList options={exportOptions} value={a.exportable} onChange={(m) => set('exportable', m)} />
           </div>
           <div>
             <p style={{ margin: '0 0 10px', color: MUTED, fontSize: '0.85rem' }}>¿Tienes acceso al código o a la base de datos?</p>
@@ -398,12 +394,13 @@ function buildSteps(): Step[] {
       ),
     },
     {
-      id: 'contact', valid: (a) => /^\S+@\S+\.\S+$/.test(a.email.trim()),
+      id: 'contact', valid: (a) => waOk(a.phone) || igOk(a.instagram),
       prompt: (a) => `Último paso${first(a) ? ', ' + first(a) : ''}: ¿a dónde te escribimos?`,
       body: (a, set, ok) => (
         <div style={{ display: 'grid', gap: 22 }}>
-          <input autoFocus={ok} type="email" style={bigInput} value={a.email} onChange={(e) => set('email', e.target.value)} placeholder="tu@correo.com" aria-label="Correo" />
-          <input type="tel" style={bigInput} value={a.phone} onChange={(e) => set('phone', e.target.value)} placeholder="WhatsApp o teléfono (opcional)" aria-label="Teléfono" />
+          <input autoFocus={ok} type="tel" inputMode="tel" style={bigInput} value={a.phone} onChange={(e) => set('phone', e.target.value.replace(/[^\d+\s()-]/g, ''))} placeholder="Tu número de WhatsApp (ej. +591 7XXXXXXX)" aria-label="WhatsApp" />
+          <input style={bigInput} value={a.instagram} onChange={(e) => set('instagram', e.target.value)} placeholder="Tu usuario de Instagram (ej. @minegocio)" aria-label="Usuario de Instagram" autoCapitalize="none" spellCheck={false} />
+          <p style={{ margin: 0, color: MUTED, fontSize: '0.85rem' }}>Con uno de los dos basta: por ahí te escribimos.</p>
         </div>
       ),
     },
@@ -431,7 +428,8 @@ function buildMessage(a: Answers): string {
     `Archivos por enviar: ${a.files.map((f) => f.name).join(', ') || '—'}`,
     `Referencias: ${a.refs.trim() || '—'}`,
     `Reunión: ${a.meet || '—'} · Horarios: ${a.when.trim() || '—'}`,
-    `Contacto: ${a.email.trim()} · ${a.phone.trim() || 'sin teléfono'}`,
+    `WhatsApp: ${a.phone.trim() || '—'}`,
+    `Instagram: ${igHandle(a.instagram) ? '@' + igHandle(a.instagram) : '—'}`,
   )
   return L.join('\n')
 }
@@ -454,6 +452,12 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
   const step = kind === 'step' ? steps[idx] : null
 
   useEffect(() => setMounted(true), [])
+  // Música del formulario (ver SONIDOS.md §9): pasa a `brief` al abrir y vuelve a `home` al cerrar
+  useEffect(() => {
+    if (!open) return
+    setMusicTrack('brief')
+    return () => setMusicTrack('home')
+  }, [open])
   useEffect(() => {
     if (!open) return
     getLenis()?.stop()
@@ -477,7 +481,7 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
     const { error } = await supabase.from('contact_messages').insert({
       user_id: null,
       name: a.name.trim(),
-      email: a.email.trim(),
+      email: '',
       phone: a.phone.trim() || null,
       subject: `Demo personalizada — ${a.business.trim() || a.name.trim()}`,
       message: buildMessage(a),
@@ -553,7 +557,7 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
       ['Nombre', a.name], ['Negocio', `${a.business.trim() || 'Aún sin nombre'} · ${a.bizType.trim()}`], ['Equipo', `${a.team}${a.team >= 50 ? '+' : ''} personas`],
       ['Presupuesto', `${budgetText(a)}${a.payModel ? ' · ' + a.payModel : ''}`],
       ['Módulos', a.modules.join(', ') || '—'], ['Hoy lo lleva en', a.sysState], ['Paleta', a.noPalette ? 'Proponer una' : a.palette.join(' ') || '—'],
-      ['Tipografía', a.font || '—'], ['Archivos', String(a.files.length + a.logoFiles.length)], ['Contacto', `${a.email}${a.phone ? ' · ' + a.phone : ''}`],
+      ['Tipografía', a.font || '—'], ['Archivos', String(a.files.length + a.logoFiles.length)], ['WhatsApp', a.phone.trim() || '—'], ['Instagram', igHandle(a.instagram) ? '@' + igHandle(a.instagram) : '—'],
     ]
     content = (
       <div>

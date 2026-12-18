@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { projects } from '@/content/projects'
 import NextPageBlock from '@/components/NextPageBlock'
+import { playSfx } from '@/lib/sfx'
 
 export default function ProyectosClient() {
   return (
@@ -17,7 +18,7 @@ export default function ProyectosClient() {
           style={{ gap: '56px 24px', paddingLeft: 'max(16px, 5vw)', paddingRight: 'max(16px, 5vw)' }}
         >
           {projects.map((p) => (
-            <Link key={p.id} href={`/proyectos/${p.id}`} style={{ display: 'block', color: '#000' }}>
+            <Link key={p.id} href={`/proyectos/${p.id}`} onClick={() => playSfx('project-open', { gap: 400 })} style={{ display: 'block', color: '#000' }}>
               <div className="relative overflow-hidden w-full" style={{ borderRadius: '24px', aspectRatio: '1.54 / 1', background: '#e4e6ef' }}>
                 {(p.cover ?? p.images[0]) && (
                   <Image src={(p.cover ?? p.images[0])!} alt={p.name} fill sizes="(max-width: 639px) 100vw, 700px" className="object-cover object-center" />

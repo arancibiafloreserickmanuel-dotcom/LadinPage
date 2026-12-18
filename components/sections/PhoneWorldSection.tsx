@@ -5,6 +5,7 @@ import HeroSection from '@/components/sections/HeroSection'
 import { heroMedia } from '@/content/media'
 import { heroCopy } from '@/content/copy'
 import { useMotionPreferences } from '@/lib/motion'
+import { setSpaceProgress, setSpaceScene } from '@/lib/music'
 
 // Celular 3D (proporciones del iPhone del video de Batmon, ver docs/celular) acostado:
 //  1) al hacer scroll gira de lado hasta quedar de frente,
@@ -164,6 +165,7 @@ function PhoneWorld3D() {
 
       let raf = 0, visible = true
       let lastP = -1
+      let lastQ = -1
       let smooth = -1
       let lastT = performance.now()
       const loop = () => {
@@ -183,6 +185,11 @@ function PhoneWorld3D() {
         const r = ease(clamp01(p / P_ROT))
         const z = ease(clamp01((p - P_ROT) / (P_ZOOM - P_ROT)))
         const q = clamp01((p - P_ZOOM) / (1 - P_ZOOM))
+
+        // Sonido (ver SONIDOS.md §9.4b): suena el espacio mientras la escena está fija en pantalla;
+        // el avance de los frames (q) mezcla las capas, abre el filtro y dispara el amanecer.
+        setSpaceScene(rect.top <= 0 && rect.bottom > window.innerHeight * 0.35)
+        if (Math.abs(q - lastQ) > 0.004) { lastQ = q; setSpaceProgress(q) }
 
         // giro de lado → de frente
         phone.rotation.y = -1.2 * (1 - r)
@@ -206,11 +213,11 @@ function PhoneWorld3D() {
       }
       loop()
 
-      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { lastP = -1; lastKey = ''; smooth = -1; lastT = performance.now() } }, { rootMargin: '200px' })
+      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (!visible) setSpaceScene(false); if (visible) { lastP = -1; lastKey = ''; smooth = -1; lastT = performance.now() } }, { rootMargin: '200px' })
       io.observe(box)
 
       cleanup = () => {
-        cancelAnimationFrame(raf); io.disconnect()
+        cancelAnimationFrame(raf); io.disconnect(); setSpaceScene(false)
         window.removeEventListener('resize', size)
         tex.dispose(); pm.dispose(); renderer.dispose()
         renderer.domElement.remove()

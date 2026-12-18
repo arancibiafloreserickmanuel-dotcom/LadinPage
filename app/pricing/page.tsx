@@ -1,5 +1,6 @@
 'use client'
 
+import { RadioList } from '@/components/ui/LiquidCheck'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -145,32 +146,12 @@ function PricingIntake() {
 
           <div style={{ display: 'grid', gap: '0.6rem' }}>
             <span style={{ color: '#000000', fontSize: '0.9rem' }}>{pricingIntakeCopy.audienceLabel}</span>
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              {(Object.keys(pricingIntakeCopy.audienceOptions) as PricingBranch[]).map((key) => {
-                const isActive = branch === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setBranch(key)}
-                    aria-pressed={isActive}
-                    style={{
-                      flex: 1,
-                      padding: '0.75rem 1rem',
-                      borderRadius: '18px',
-                      border: isActive ? '1px solid #000000' : '1px solid #e4e6ef',
-                      background: isActive ? '#000000' : '#ffffff',
-                      color: isActive ? '#ffffff' : '#6b6f7b',
-                      fontSize: '0.88rem',
-                      cursor: 'pointer',
-                      transition: 'background 200ms ease, border 200ms ease, color 200ms ease',
-                    }}
-                  >
-                    {pricingIntakeCopy.audienceOptions[key]}
-                  </button>
-                )
-              })}
-            </div>
+            <RadioList
+              options={(Object.keys(pricingIntakeCopy.audienceOptions) as PricingBranch[]).map((key) => ({ value: key, label: pricingIntakeCopy.audienceOptions[key] }))}
+              value={branch}
+              onChange={(v) => setBranch(v as PricingBranch)}
+              min={180}
+            />
           </div>
 
           {showError && (

@@ -38,7 +38,8 @@ const css = `
   .lt-root .wrapper {
     clip-path: inset(0 0 0 0 round 100px);
     filter: blur(6px);
-    transition: filter var(--transition) var(--ease);
+    opacity: 0; /* en reposo no se ve: el borde queda nítido (la perilla blanca lo tapa) */
+    transition: filter var(--transition) var(--ease), opacity 0.12s linear 0.12s;
   }
   .lt-root [aria-pressed='true']:not([data-active='true']) .liquid__track { left: calc(var(--border) * 6); }
   .lt-root .liquid__track {
@@ -71,7 +72,7 @@ const css = `
     scale: calc(1.65 + (var(--delta, 0) * 0.025)) calc(1.65 - (var(--delta, 0) * 0.025));
   }
   .lt-root [data-active='true'] .wrapper,
-  .lt-root .liquid-toggle:active .wrapper { filter: blur(0px); }
+  .lt-root .liquid-toggle:active .wrapper { filter: blur(0px); opacity: 1; transition-delay: 0s; }
   .lt-root [data-active='true'] .indicator__liquid .shadow,
   .lt-root .liquid-toggle:active .indicator__liquid .shadow { opacity: 1; }
   .lt-root [data-active='true'] .indicator__liquid .cover,
@@ -88,8 +89,8 @@ const css = `
     --progress: round(down, var(--complete), 85);
     --checked: hsl(
       var(--hue, ${NAVY_HUE}),
-      calc((8 + (var(--progress) / 85 * 66)) * 1%),
-      calc((81 - (var(--progress) / 85 * 65)) * 1%)
+      calc((12 + (var(--progress) / 85 * 62)) * 1%),
+      calc((68 - (var(--progress) / 85 * 52)) * 1%)
     );
   }
   .lt-root[data-mapped=false] .indicator,
@@ -210,7 +211,11 @@ const css = `
       3px 6px 16px -6px hsl(0 0% 30% / 0.5);
     z-index: 20;
   }
-  .lt-root .indicator__liquid .cover { position: absolute; inset: 0; background: white; border-radius: 100px; }
+  .lt-root .indicator__liquid .cover {
+    position: absolute; inset: 0; border-radius: 100px;
+    background: radial-gradient(120% 120% at 30% 20%, #fff 0%, #fff 45%, #eef0f6 100%);
+    inset: -0.5px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.95) inset, 0 -2px 3px rgba(11, 42, 74, 0.12) inset;
+  }
 }
 `
 

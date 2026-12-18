@@ -161,3 +161,30 @@ Para subir logo, fotos o archivos en el brief (y donde haga falta importar imág
 - `components/ui/BlossomPicker.tsx` (`value` hex, `onChange(hex)`, `initialExpanded`, `coreSize`, `petalSize`): el núcleo (color actual) florece en 6 pétalos internos + 12 externos con el easing `BLOOM` (`linear(...)` con rebote) y escalonado de 20 ms; un aro toma el tono elegido y un arco a la derecha ajusta la luminosidad (arrastre o flechas). Clic en el núcleo abre/cierra.
 - `components/ui/ColorSaver.tsx` (`selected, onSelectedChange, saved, onSavedChange, max=6`): panel negro con vidrio líquido (degradado, brillo interior, blur) y efecto gooey (filtro SVG `feGaussianBlur` + `feColorMatrix` alfa 20/-9) donde los colores guardados se funden y el nuevo brota del vecino. Textos: «Paleta de colores guardados», «Color seleccionado», botón «Guardar». Clic en un guardado lo vuelve a seleccionar; × lo quita.
 - Se usan juntos en el paso de colores del brief (`ColorStep` en `BriefWizard.tsx`); lo guardado es `palette`.
+
+## 7. Casillas líquidas (`components/ui/LiquidCheck.tsx`)
+
+Regla: toda selección múltiple (módulos, formatos de exportación…) usa `CheckList` (o `LiquidCheck` suelto), no chips de texto.
+- **Reposo:** gota gooey (gris → azul `#0b2a4a`), palomita que se dibuja con `stroke-dashoffset`.
+- **Al marcar:** una gota crece desde el centro y dos burbujas salen y se funden de vuelta (filtro SVG gooey `blur 3.2` + matriz alfa `20 -9`).
+- **Al presionar (`:active`):** cristal líquido del toggle (sombras internas blancas, escala estirada, easing `BOUNCE`).
+- **Toggle en reposo (`LiquidToggle`):** pista gris más marcada (`l 68%`) y perilla con degradado y relieve; el estado activo de cristal líquido no se tocó.
+
+### Actualización: aplicado globalmente
+- `RadioList` (misma casilla líquida, `role="radio"`) reemplaza a TODOS los chips de selección única del brief y a los botones «Empresa / Profesional independiente» de `/pricing`. Selección múltiple = `CheckList`. No usar botones/chips negros para elegir.
+- La casilla ahora suelta 4 burbujas gooey, un aro que se expande al marcar, y la fila entera se aplasta y muestra el cristal líquido mientras se presiona.
+- Toggle en reposo: se oculta la capa `.wrapper` (desenfoque) para que el borde quede nítido; la perilla blanca tiene un borde fino y sombra apretada. Con `:active`/arrastre vuelve el cristal líquido de siempre.
+
+## 8. Selector de área con carrusel «Fluid Dock» (`components/ui/FluidDockPicker.tsx`)
+
+Usado en la pregunta «¿En qué área está tu negocio?» del brief. Props: `items [{id,image,title}]`, `chosen`, `onChoose(id)`, `autoplayMs` (3600), `height` (380).
+- Fondo: las fotos de cada área pasan solas (slide con spring `180/24`) hasta que el usuario interactúa o elige.
+- Dock negro gooey (blur 4.5 + matriz alfa 20/-9) con miniaturas; la activa crece (40→58) y una gota negra la sigue con spring.
+- Debajo: nombre del área y botón «Elegir» (vidrio). Nada queda elegido hasta pulsarlo; solo entonces se habilita «Continuar» (el paso valida `categoryId`). Al elegir se muestra «Elegido ✓».
+
+## 9. Rueda de nombres con foto (`components/ui/WheelPicker.tsx`)
+
+Usada en «¿Qué tipo de negocio es dentro de …?» del brief. Props: `items [{id,label,image?}]`, `chosen`, `onChoose(id)`, `height` (420).
+- A la derecha los nombres giran sobre un arco (arrastre con inercia, rueda del ratón, flechas, clic en un nombre, snap con resorte); el activo va en negro con marcador `›`.
+- A la izquierda la foto del nombre activo cambia con desenfoque (entra con blur 12px → nítido; la anterior se encoge y se desvanece). «Otro» no tiene foto y muestra un panel negro con el nombre.
+- Botón «Elegir «nombre»» (negro, vidrio): nada queda elegido hasta pulsarlo; luego «Elegido ✓». Lleva `data-lenis-prevent` para que la rueda del ratón no desplace la página.

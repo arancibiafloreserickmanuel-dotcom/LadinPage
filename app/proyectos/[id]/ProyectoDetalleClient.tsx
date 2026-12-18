@@ -112,6 +112,7 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
           {project.video && (
             <AutoVideo src={project.video} poster={project.poster} style={media} />
           )}
+          {project.moreVideos?.map((v) => <AutoVideo key={v} src={v} style={media} />)}
 
           {/* 3. Imágenes en su formato, con su texto al lado */}
           {project.images.map((src, i) => (

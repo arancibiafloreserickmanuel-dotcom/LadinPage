@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import ScrollCanvas from '@/components/ScrollCanvas'
 import { heroMedia } from '@/content/media'
 import { heroCopy } from '@/content/copy'
 import { useMotionPreferences } from '@/lib/motion'
+import { setSpaceProgress, setSpaceScene } from '@/lib/music'
 
 // Beat progress windows  [fadeIn_start, fadeIn_end, fadeOut_start, fadeOut_end]
 const BEAT_WINDOWS = [
@@ -28,21 +29,31 @@ export default function HeroSection() {
   const beatY2       = useTransform(progressMV, BEAT_WINDOWS[2], [Y_OFFSET, 0, 0, -Y_OFFSET])
 
   const handleProgress = useCallback(
-    (p: number) => progressMV.set(p),
+    (p: number) => { progressMV.set(p); setSpaceProgress(p) },
     [progressMV]
   )
+
+  // Sonido: la escena del mundo suena mientras el hero está en pantalla
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setSpaceScene(e.isIntersecting), { threshold: 0 })
+    io.observe(el)
+    return () => { io.disconnect(); setSpaceScene(false) }
+  }, [])
 
   const isReduced = reduceMotion || lowPerformance
 
   return (
-    <section aria-label="Hero">
+    <section ref={sectionRef} aria-label="Hero">
       <ScrollCanvas
         desktopDir={heroMedia.desktop.dir}
         mobileDir={heroMedia.mobile.dir}
         totalFrames={heroMedia.desktop.totalFrames}
         initialPreloadCount={30}
         scrollHeight="600vh"
-        onProgress={isReduced ? undefined : handleProgress}
+        onProgress={handleProgress}
       >
         {/* ── Animated beats ──────────────────────────────────────────── */}
         {!isReduced && (

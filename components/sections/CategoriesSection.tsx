@@ -7,6 +7,7 @@ import { gsap, ScrollTrigger, registerGSAPPlugins } from '@/lib/gsap-setup'
 import { categories } from '@/content/categories'
 import { categoriesCopy } from '@/content/copy'
 import { useMotionPreferences } from '@/lib/motion'
+import { playSfx } from '@/lib/sfx'
 
 interface CategoriesSectionProps {
   isReturning?: boolean
@@ -127,6 +128,8 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
     if (!card) { isAnimating.current = false; return }
 
     const rect = card.getBoundingClientRect()
+
+    playSfx('project-open', { gap: 400 })
 
     const overlay = document.createElement('div')
     overlay.style.cssText = `

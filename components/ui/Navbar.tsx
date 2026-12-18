@@ -7,6 +7,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { navbarCopy, brandName } from '@/content/copy'
 import GoeyButton from '@/components/ui/GoeyButton'
+import { playSfx } from '@/lib/sfx'
 
 const PILL_W = 128 // ancho visible fijo del botón Hablemos / Cerrar
 
@@ -48,6 +49,9 @@ export default function Navbar() {
     ? pathname.replace('/pricing/', '')
     : null
 
+  // Detalle de un proyecto (/proyectos/[id]): al volver suena el mismo "cerrar proyecto"
+  const inProject = pathname.startsWith('/proyectos/')
+
   const handleBack = useCallback(() => {
     // Si hay un detalle de negocio abierto: solo fade simple, sin zoom de imagen.
     // El zoom reverso es exclusivo de categoría → home.
@@ -68,7 +72,13 @@ export default function Navbar() {
       return
     }
 
-    if (!categorySlug) { router.back(); return }
+    if (!categorySlug) {
+      if (inProject) playSfx('project-close', { gap: 400 })
+      router.back()
+      return
+    }
+
+    playSfx('project-close', { gap: 400 })
 
     // Fade out inmediato de la página de categoría
     document.body.style.transition = 'opacity 0.25s ease-in'
@@ -128,7 +138,7 @@ export default function Navbar() {
       sessionStorage.setItem('isReturning', 'true')
       router.push('/', { scroll: false })
     }, 250)
-  }, [router, categorySlug, pricingSlug])
+  }, [router, categorySlug, pricingSlug, inProject])
 
   // "Categorías" — scroll suave si ya estamos en la home, navega con anchor
   // si estamos en cualquier otra página. El id real de la sección es
@@ -272,7 +282,7 @@ export default function Navbar() {
             }}
           >
             {!isRoot && (
-              <PanelLink onClick={() => { closeMenu(); handleBack() }}>{navbarCopy.back}</PanelLink>
+              <PanelLink own={!!categorySlug || inProject} onClick={() => { closeMenu(); handleBack() }}>{navbarCopy.back}</PanelLink>
             )}
             <PanelLink onClick={() => { closeMenu(); handleCategorias() }}>{navbarCopy.categorias}</PanelLink>
             <PanelLink href="/nosotros" active={pathname === '/nosotros'} onClick={closeMenu}>Nosotros</PanelLink>
@@ -293,7 +303,7 @@ export default function Navbar() {
 // ── PanelLink ─────────────────────────────────────────────────────────────────
 // Fila grande en mayúsculas del panel; punto negro a la derecha en la página actual.
 
-function PanelLink({ children, href, onClick, active }: { children: React.ReactNode; href?: string; onClick?: () => void; active?: boolean }) {
+function PanelLink({ children, href, onClick, active, own }: { children: React.ReactNode; href?: string; onClick?: () => void; active?: boolean; own?: boolean }) {
   const style: React.CSSProperties = {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
     width: '100%', padding: '8px 0', background: 'none', border: 'none', cursor: 'pointer',
@@ -307,7 +317,7 @@ function PanelLink({ children, href, onClick, active }: { children: React.ReactN
   if (href) {
     return <Link href={href} onClick={onClick} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</Link>
   }
-  return <button onClick={onClick} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</button>
+  return <button onClick={onClick} data-sfx={own ? 'own' : undefined} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</button>
 }
 
 // ── SessionButton ─────────────────────────────────────────────────────────────

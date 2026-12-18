@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from '@/lib/gsap-setup'
 import { useMotionPreferences } from '@/lib/motion'
+import { playSfx, setSandLevel } from '@/lib/sfx'
 
 interface Props {
   /** Retrato recortado con alfa (fondo quitado) */
@@ -187,14 +188,35 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
       const ray = new THREE.Raycaster()
       const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
       const hit = new THREE.Vector3()
+      // Sonido (SONIDOS.md): arena según la velocidad del cursor, dispersar al entrar, juntar al salir
+      const snd = { speed: 0, lastX: 0, lastY: 0, lastT: 0, level: 0, enteredAt: 0 }
       const onMove = (e: PointerEvent) => {
         const r = wrap.getBoundingClientRect()
         ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1
         ptr.y = -(((e.clientY - r.top) / r.height) * 2 - 1)
         ptr.active = true
+        const now = performance.now()
+        if (snd.lastT) {
+          const dt = Math.max(8, now - snd.lastT)
+          const v = Math.hypot(e.clientX - snd.lastX, e.clientY - snd.lastY) / dt // px/ms
+          snd.speed = Math.max(snd.speed * 0.6, v)
+        }
+        snd.lastX = e.clientX; snd.lastY = e.clientY; snd.lastT = now
       }
-      const onLeave = () => { ptr.active = false }
+      const onEnter = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse') return
+        snd.enteredAt = performance.now()
+        snd.lastT = 0
+        playSfx('face-scatter', { gap: 1500 })
+      }
+      const onLeave = () => {
+        ptr.active = false
+        snd.lastT = 0
+        if (snd.enteredAt && performance.now() - snd.enteredAt > 500) playSfx('face-gather', { gap: 1500 })
+        snd.enteredAt = 0
+      }
       wrap.addEventListener('pointermove', onMove)
+      wrap.addEventListener('pointerenter', onEnter)
       wrap.addEventListener('pointerleave', onLeave)
 
       // ── Bucle ──────────────────────────────────────────────────────────────────
@@ -219,6 +241,10 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
           if (ray.ray.intersectPlane(plane, hit)) mouseTarget.copy(hit)
         } else mouseTarget.set(9999, 9999, 0)
         uniforms.uMouse.value.lerp(mouseTarget, ptr.active ? 0.25 : 0.08)
+        // arena: quieto = silencio; ~1.2 px/ms (movimiento rápido) = volumen máximo
+        snd.speed *= 0.93
+        const lv = ptr.active ? Math.min(1, snd.speed / 1.2) : 0
+        if (Math.abs(lv - snd.level) > 0.03 || (lv === 0 && snd.level !== 0)) { snd.level = lv; setSandLevel(lv) }
         // escaneo periódico de arriba a abajo
         const s = (t % 6) / 6
         uniforms.uScan.value = uniforms.uProgress.value > 0.95 ? H / 2 - s * 1.3 * H + 0.15 * H : 9999
@@ -234,6 +260,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
         visible = en.isIntersecting
         if (visible && uniforms.uProgress.value === 0 && !reduceMotion) {
           gsap.to(uniforms.uProgress, { value: 1, duration: 2.8, ease: 'power2.out' })
+          playSfx('face-gather', { gap: 1500 })
         }
       }, { threshold: 0.25 })
       io.observe(wrap)
@@ -242,7 +269,9 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
         cancelAnimationFrame(raf)
         io.disconnect(); ro.disconnect()
         wrap.removeEventListener('pointermove', onMove)
+        wrap.removeEventListener('pointerenter', onEnter)
         wrap.removeEventListener('pointerleave', onLeave)
+        setSandLevel(0)
         gsap.killTweensOf(uniforms.uProgress)
         geo.dispose(); mat.dispose(); renderer.dispose()
       }

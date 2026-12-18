@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { type PlanModel, type PlanTierInfo } from '@/content/plans'
 import PrimaryButton from '@/components/ui/PrimaryButton'
+import { playSfxSlice, CUBE_TURNS } from '@/lib/sfx'
 
 const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
@@ -36,6 +37,12 @@ const SCRAMBLES: Move[][] = [
   [{ axis: 'y', layer: 1, dir: 1 }, { axis: 'x', layer: 1, dir: -1 }, { axis: 'z', layer: 1, dir: 1 }, { axis: 'y', layer: -1, dir: -1 }, { axis: 'x', layer: -1, dir: 1 }],
   [{ axis: 'x', layer: -1, dir: 1 }, { axis: 'y', layer: 0, dir: -1 }, { axis: 'z', layer: -1, dir: 1 }, { axis: 'x', layer: 1, dir: 1 }, { axis: 'y', layer: 1, dir: -1 }],
   [{ axis: 'z', layer: 1, dir: -1 }, { axis: 'y', layer: -1, dir: 1 }, { axis: 'x', layer: 0, dir: 1 }, { axis: 'z', layer: -1, dir: -1 }, { axis: 'y', layer: 1, dir: 1 }],
+]
+// Voz sonora de cada cubo (izq → der): tono, panorama, volumen, giro inicial y desfase en ms
+const CUBE_VOICES = [
+  { rate: 1.0,  pan: -0.7, vol: 0.8, shift: 0, late: 0 },
+  { rate: 0.8,  pan: 0,    vol: 0.9, shift: 1, late: 40 },
+  { rate: 1.28, pan: 0.7,  vol: 0.7, shift: 0, late: -30 },
 ]
 const MODELS: PlanModel[] = ['unico', 'suscripcion']
 
@@ -303,7 +310,19 @@ export default function RubikPlanCard({ tier, model, float, delay, side, animate
         const loop = (now: number) => {
           const t = now - startAt
           if (t < 0) { raf = requestAnimationFrame(loop); return }
-          if (!started) { started = true; onStart() }
+          if (!started) {
+            started = true; onStart()
+            // Un "clac" de plástico por cada giro de capa, programado para que el golpe
+            // caiga cuando la capa encaja (~0.3 s después de empezar el giro).
+            // Los 3 cubos se arman a la vez: cada uno suena distinto para que se note que son tres:
+            // tono (grave / medio / agudo), posición en el estéreo (izq / centro / der), giros
+            // alternados distinto y unos ms de desfase para que los golpes no se fundan en uno.
+            const v = CUBE_VOICES[idx % CUBE_VOICES.length]
+            starts.forEach((s, i) => {
+              const [from, dur] = CUBE_TURNS[(i + v.shift) % CUBE_TURNS.length]
+              playSfxSlice('cube-turn', from, dur, { delay: (s - t + 290 + v.late) / 1000, rate: v.rate, pan: v.pan, vol: v.vol })
+            })
+          }
           if (t >= TOTAL_MS) { onEnd(); return }
           apply(t); render()
           raf = requestAnimationFrame(loop)
