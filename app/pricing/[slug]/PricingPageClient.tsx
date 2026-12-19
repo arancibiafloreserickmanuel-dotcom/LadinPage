@@ -11,7 +11,6 @@ import { LiquidChoice } from '@/components/ui/LiquidToggle'
 import FAQAccordion from '@/components/ui/FAQAccordion'
 import { useMotionPreferences } from '@/lib/motion'
 import { getLenis } from '@/lib/lenis'
-import { createClient } from '@/lib/supabase/client'
 
 const VALID_BRANCHES: PricingBranch[] = ['empresas', 'personal']
 
@@ -165,23 +164,12 @@ export default function PricingPageClient({ category, slug }: Props) {
   // Selección de plan: guarda el plan elegido en sessionStorage (para
   // retomarlo después del login si hace falta) y navega a /checkout.
   // Sin sesión: pasa primero por Google, con next=/checkout ya apuntado.
-  const handleSelectPlan = useCallback(async (plan: PricingPlan) => {
+  const handleSelectPlan = useCallback((plan: PricingPlan) => {
     sessionStorage.setItem('selectedPlan', JSON.stringify({
       planId: plan.id, planName: plan.name, branch, categorySlug: slug,
     }))
 
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user) {
-      await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=/checkout` },
-      })
-      return
-    }
-
-    router.push('/checkout')
+    router.push('/contacto')
   }, [branch, slug, router])
 
   if (!category) {

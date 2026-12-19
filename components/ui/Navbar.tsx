@@ -3,8 +3,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
-import type { User } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/client'
 import { navbarCopy, brandName } from '@/content/copy'
 import GoeyButton from '@/components/ui/GoeyButton'
 import { playSfx } from '@/lib/sfx'
@@ -16,26 +14,6 @@ export default function Navbar() {
   const pathname = usePathname()
   const [soundOn,  setSoundOn]  = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [user, setUser] = useState<User | null>(null)
-
-  // Sesión de Supabase — se lee al montar y se sigue en vivo (login/logout
-  // en otra pestaña, expiración de token, etc.)
-  useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => setUser(data.user))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-    return () => subscription.unsubscribe()
-  }, [])
-
-  const handleSignIn = useCallback(async () => {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-  }, [])
 
   const isRoot = pathname === '/'
 
@@ -289,10 +267,6 @@ export default function Navbar() {
             <PanelLink href="/proyectos" active={pathname.startsWith('/proyectos')} onClick={closeMenu}>Proyectos</PanelLink>
             <PanelLink href="/contacto" active={pathname === '/contacto'} onClick={closeMenu}>{'Contáctanos'}</PanelLink>
             <PanelLink href="/pricing" active={pathname.startsWith('/pricing')} onClick={closeMenu}>{navbarCopy.precios}</PanelLink>
-
-            <div style={{ marginTop: '16px' }}>
-              <SessionButton user={user} onSignIn={() => { handleSignIn(); closeMenu() }} />
-            </div>
           </div>
         </>
       )}
@@ -318,25 +292,4 @@ function PanelLink({ children, href, onClick, active, own }: { children: React.R
     return <Link href={href} onClick={onClick} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</Link>
   }
   return <button onClick={onClick} data-sfx={own ? 'own' : undefined} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</button>
-}
-
-// ── SessionButton ─────────────────────────────────────────────────────────────
-// Pill blanco existente (sin cambios de estilo) — reutilizado en el pill de
-// desktop y en el panel móvil.
-
-function SessionButton({ user, onSignIn }: { user: User | null; onSignIn: () => void }) {
-  if (user) {
-    return (
-      <GoeyButton href="/cuenta" mask="#ffffff" size="sm">
-        Mi cuenta
-      </GoeyButton>
-    )
-  }
-
-  return (
-    <GoeyButton onClick={onSignIn} aria-label="Iniciar sesión con Google" mask="#ffffff" size="sm">
-      {navbarCopy.signIn}
-      <span aria-hidden>→</span>
-    </GoeyButton>
-  )
 }

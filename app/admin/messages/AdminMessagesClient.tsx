@@ -1,9 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { adminMessagesCopy } from '@/content/copy'
-import AdminNav from '../AdminNav'
 
 interface Message {
   id: string
@@ -41,8 +39,8 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
   const updateStatus = async (id: string, status: 'read' | 'answered') => {
     setUpdatingId(id)
     setError(null)
-    const supabase = createClient()
-    const { error: updateError } = await supabase.from('contact_messages').update({ status }).eq('id', id)
+    const res = await fetch('/api/admin/messages', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) }).catch(() => null)
+    const updateError = !res || !res.ok
 
     if (updateError) {
       setError(adminMessagesCopy.updateError)
@@ -61,8 +59,6 @@ export default function AdminMessagesClient({ initialMessages }: Props) {
         color: '#000000',
       }}
     >
-      <AdminNav />
-
       <h1 className="font-display" style={{ fontWeight: 400, fontSize: '1.75rem', marginBottom: '1.5rem' }}>
         {adminMessagesCopy.title}
       </h1>

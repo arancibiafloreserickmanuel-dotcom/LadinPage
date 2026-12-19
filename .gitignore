@@ -42,3 +42,12 @@ next-env.d.ts
 
 # modelos de IA descargados (pesados)
 /retrato-nosotros/modelos/
+
+# cloudflare
+.open-next/
+.wrangler/
+
+# cloudflare
+.open-next/
+.wrangler/
+.dev.vars

@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { categories } from '@/content/categories'
 import { briefCopy, exportOptions, flagQuestions, fontList, getCategoryBrief } from '@/content/brief'
 import { planTiers } from '@/content/plans'
-import { createClient } from '@/lib/supabase/client'
 import { getLenis } from '@/lib/lenis'
 import LiquidToggle from '@/components/ui/LiquidToggle'
 import WheelPicker from '@/components/ui/WheelPicker'
@@ -477,17 +476,17 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
 
   const submit = async () => {
     setStatus('sending')
-    const supabase = createClient()
-    const { error } = await supabase.from('contact_messages').insert({
-      user_id: null,
-      name: a.name.trim(),
-      email: '',
-      phone: a.phone.trim() || null,
-      subject: `Demo personalizada — ${a.business.trim() || a.name.trim()}`,
-      message: buildMessage(a),
-      status: 'unread',
-    })
-    setStatus(error ? 'error' : 'ok')
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: a.name.trim(),
+        phone: a.phone.trim(),
+        subject: `Demo personalizada — ${a.business.trim() || a.name.trim()}`,
+        message: buildMessage(a),
+      }),
+    }).catch(() => null)
+    setStatus(res && res.ok ? 'ok' : 'error')
   }
 
   useEffect(() => {

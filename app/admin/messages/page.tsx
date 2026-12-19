@@ -1,19 +1,18 @@
 import type { Metadata } from 'next'
-import { requireAdmin } from '@/lib/auth/require-admin'
+import { isAdmin } from '@/lib/admin-auth'
+import { listMessages } from '@/lib/db'
 import { brandName } from '@/content/copy'
 import AdminMessagesClient from './AdminMessagesClient'
+import AdminLogin from '../AdminLogin'
 
 export const metadata: Metadata = {
   title: `Mensajes — ${brandName}`,
+  robots: { index: false, follow: false },
 }
 
+export const dynamic = 'force-dynamic'
+
 export default async function AdminMessagesPage() {
-  const { supabase } = await requireAdmin()
-
-  const { data: messages } = await supabase
-    .from('contact_messages')
-    .select('id, name, email, phone, subject, message, status, created_at')
-    .order('created_at', { ascending: false })
-
-  return <AdminMessagesClient initialMessages={messages ?? []} />
+  if (!(await isAdmin())) return <AdminLogin />
+  return <AdminMessagesClient initialMessages={await listMessages()} />
 }

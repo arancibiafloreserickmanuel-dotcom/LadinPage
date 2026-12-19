@@ -1,44 +1,40 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { contactoCopy } from '@/content/copy'
-import { createClient } from '@/lib/supabase/client'
 import GlassCard from '@/components/ui/GlassCard'
 import PrimaryButton from '@/components/ui/PrimaryButton'
 
-interface Props {
-  userId: string | null
-  defaultName: string
-  defaultEmail: string
-}
-
 type Status = 'idle' | 'submitting' | 'success' | 'error'
 
-export default function ContactoPageClient({ userId, defaultName, defaultEmail }: Props) {
-  const [name, setName] = useState(defaultName)
-  const [email, setEmail] = useState(defaultEmail)
+export default function ContactoPageClient() {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState<Status>('idle')
 
+  // Si vienen desde un plan, se pre-llena el asunto.
+  useEffect(() => {
+    try {
+      const p = JSON.parse(sessionStorage.getItem('selectedPlan') ?? 'null')
+      if (p?.planName) setSubject(`Quiero el plan ${p.planName}`)
+    } catch {}
+  }, [])
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setStatus('submitting')
 
-    const supabase = createClient()
-    const { error } = await supabase.from('contact_messages').insert({
-      user_id: userId,
-      name,
-      email,
-      phone: phone || null,
-      subject,
-      message,
-      status: 'unread',
-    })
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, phone, subject, message }),
+    }).catch(() => null)
 
-    if (error) {
+    if (!res || !res.ok) {
       setStatus('error')
       return
     }
