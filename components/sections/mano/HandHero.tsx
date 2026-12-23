@@ -1,0 +1,82 @@
+'use client'
+
+// Inicio de "Nosotros": presentación del equipo. El mismo retrato de arena de
+// más abajo, sobre una mano bajo un haz de luz.
+// Basado en github.com/cullenwebber/three-volumetric-light.
+import { useEffect, useRef, useState } from 'react'
+import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
+
+const DESCRIPTION =
+  'Desarrollador principal. Diseño y construyo software a medida, de la primera idea al despliegue. Mezclo código, diseño 3D e inteligencia artificial para que cada proyecto se vea distinto y funcione de verdad.'
+
+export default function HandHero() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const host = ref.current
+    if (!host) return
+    let dead = false
+    let cleanup = () => {}
+    import('./createHandScene')
+      .then(({ createHandScene }) => createHandScene(host))
+      .then((dispose) => {
+        if (dead) return dispose()
+        cleanup = dispose
+        setReady(true)
+      })
+      .catch((e) => console.error('HandHero:', e))
+    return () => {
+      dead = true
+      cleanup()
+    }
+  }, [])
+
+  return (
+    <>
+    <section
+      aria-label="Nuestro equipo"
+      style={{ position: 'relative', height: '100svh', minHeight: 560, background: '#010204', overflow: 'hidden', color: '#ffffff' }}
+    >
+      <div ref={ref} aria-hidden style={{ position: 'absolute', inset: 0, opacity: ready ? 1 : 0, transition: 'opacity 1.2s ease' }} />
+
+      {/* Marcas y textos: no bloquean el cursor */}
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        <span aria-hidden className="hidden md:block" style={{ position: 'absolute', left: '5vw', top: '18%', fontSize: '0.65rem', fontFamily: 'monospace', letterSpacing: '0.3em' }}>[[ 001 ]]</span>
+        {[6, 28, 72, 94].map((x) => (
+          <span key={x} aria-hidden className="hidden md:block" style={{ position: 'absolute', left: `${x}%`, top: '50%', opacity: 0.45, fontWeight: 300, fontSize: '1.3rem' }}>+</span>
+        ))}
+
+        <h2
+          className="font-display top-[12%] right-0 left-0 text-center md:left-auto md:right-[5vw] md:top-[15%]"
+          style={{ position: 'absolute', margin: 0, fontWeight: 300, textTransform: 'uppercase', fontSize: 'clamp(1.1rem, 2.6vw, 2.8rem)', letterSpacing: '0.42em', marginRight: '-0.42em' }}
+        >
+          Desarrollador
+        </h2>
+
+        <p
+          className="left-[7vw] right-[7vw] bottom-[15%] md:left-auto md:right-[5vw] md:bottom-[20%] md:max-w-[320px]"
+          style={{ position: 'absolute', margin: 0, fontSize: '0.85rem', lineHeight: 1.6, textShadow: '0 1px 12px #000' }}
+        >
+          {DESCRIPTION}
+        </p>
+      </div>
+
+      {/* El mismo retrato de abajo (mismo componente), sin tarjeta y en granos claros */}
+      <div
+        className="left-[7vw] top-[15%] h-[52%] w-[86vw] md:left-[37%] md:top-[6%] md:h-[75%] md:w-auto md:-translate-x-1/2 md:aspect-[4/5]"
+        // sombra suave detrás de la cabeza para que el haz no se mezcle con los granos
+        style={{ position: 'absolute', background: 'radial-gradient(ellipse 50% 46% at 50% 42%, rgba(1,2,4,0.94) 0%, rgba(1,2,4,0.86) 52%, rgba(1,2,4,0) 100%)' }}
+      >
+        <ParticlePortrait3D onDark src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato del desarrollador hecho de arena" />
+      </div>
+
+      {/* Solo el borde inferior se apaga a negro, sin lavar la mano ni la cara */}
+      <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '12%', pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(1,2,4,0), #010204)' }} />
+    </section>
+
+    {/* La transición al fondo claro ocurre fuera del efecto */}
+    <div aria-hidden style={{ height: '32vh', background: 'linear-gradient(to bottom, #010204 0%, #15171f 18%, #4a4d5a 42%, #9fa1ae 66%, #d9dbe6 85%, #f0f1fa 100%)' }} />
+    </>
+  )
+}

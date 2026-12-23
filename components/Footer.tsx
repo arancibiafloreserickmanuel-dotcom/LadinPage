@@ -76,7 +76,8 @@ export default function Footer() {
         <p style={{ margin: 0, color: '#a3a6b3' }}>
           Modelo 3D de iPhone: <a href="https://sketchfab.com/3d-models/iphone-15-pro-9e045e469d514fea9dda2ccd161f5fa3" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a6b3', textDecoration: 'underline' }}>iPhone 15 Pro</a> por{' '}
           <a href="https://sketchfab.com/jnanbr07" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a6b3', textDecoration: 'underline' }}>Sketcher (@jnanbr07)</a>, licencia{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a6b3', textDecoration: 'underline' }}>CC BY 4.0</a>.
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a6b3', textDecoration: 'underline' }}>CC BY 4.0</a>. Mano con luz volumétrica:{' '}
+          <a href="https://github.com/cullenwebber/three-volumetric-light" target="_blank" rel="noopener noreferrer" style={{ color: '#a3a6b3', textDecoration: 'underline' }}>cullenwebber</a>.
         </p>
         <div style={{ display: 'flex', gap: '20px' }}>
           {footerCopy.legalLinks.map((link) => (

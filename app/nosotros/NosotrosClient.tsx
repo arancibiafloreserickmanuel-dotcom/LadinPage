@@ -2,10 +2,12 @@
 
 import NextPageBlock from '@/components/NextPageBlock'
 import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
+import HandHero from '@/components/sections/mano/HandHero'
 
 export default function NosotrosClient() {
   return (
     <main style={{ background: '#f0f1fa' }}>
+      <HandHero />
       <section
         className="grid grid-cols-1 lg:grid-cols-2 items-center"
         style={{ minHeight: '100vh', gap: '48px', padding: '16vh max(16px, 5vw) 10vh' }}

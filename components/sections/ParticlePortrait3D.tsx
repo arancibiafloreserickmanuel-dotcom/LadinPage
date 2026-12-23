@@ -11,6 +11,8 @@ interface Props {
   /** Mapa de profundidad (blanco = más cerca) */
   depthSrc: string
   alt: string
+  /** Para fondo oscuro: sin tarjeta, sin hombros y con granos claros */
+  onDark?: boolean
 }
 
 const VERT = /* glsl */ `
@@ -25,6 +27,7 @@ uniform float uScale;
 uniform float uScan;
 uniform vec3  uMouse;
 uniform float uRadius;
+uniform vec3  uColor;
 varying vec3  vColor;
 varying float vAlpha;
 
@@ -51,7 +54,7 @@ void main() {
   // Línea de escaneo que recorre el rostro
   float sc = exp(-pow((p.y - uScan) / 26.0, 2.0));
   gl_PointSize *= 1.0 + 0.5 * sc;
-  vColor = vec3(0.02, 0.02, 0.03);
+  vColor = uColor;
   vAlpha = e * (0.35 + 0.65 * ink) * aRand.w;
 }
 `
@@ -67,6 +70,30 @@ void main() {
   gl_FragColor = vec4(vColor, a * vAlpha);
 }
 `
+
+/**
+ * 0 en el borde del recorte y 1 hacia dentro. El recorte trae un filo claro del
+ * fondo original que sobre negro se ve como un contorno sucio.
+ */
+function inside(data: Uint8ClampedArray, w: number, h: number, x: number, y: number) {
+  let sum = 0
+  for (let dy = -8; dy <= 8; dy += 4) for (let dx = -8; dx <= 8; dx += 4) {
+    const px = Math.max(0, Math.min(w - 1, x + dx)), py = Math.max(0, Math.min(h - 1, y + dy))
+    sum += data[(py * w + px) * 4 + 3] / 255
+  }
+  return Math.min(1, Math.max(0, (sum / 25 - 0.45) / 0.5))
+}
+
+/** Deja solo cabeza y cuello: borra los hombros y apaga la base del cuello. */
+function headOnly(x: number, y: number, w: number, h: number) {
+  const smooth = (a: number, b: number, v: number) => {
+    const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  const bottom = 1 - smooth(h * 0.66, h * 0.76, y)
+  const sides = smooth(h * 0.6, h * 0.68, y) * smooth(w * 0.13, w * 0.21, Math.abs(x - w * 0.51))
+  return bottom * (1 - sides)
+}
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => {
@@ -86,7 +113,7 @@ function pixels(im: HTMLImageElement) {
   return { data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }
 }
 
-export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
+export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = useState(false)
@@ -128,12 +155,21 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
           if (a < 0.12) continue
           const depth = D.data[(iy * D.w + ix) * 4] / 255
           const lum = (0.2126 * C.data[k] + 0.7152 * C.data[k + 1] + 0.0722 * C.data[k + 2]) / 255
-          const ink = Math.pow(Math.min(1, Math.max(0, (1 - lum - 0.24) / 0.7)), 1.2)   // piel clara = pocos puntos, sombras = negro
+          let ink = onDark
+            ? 0.2 + 0.8 * Math.pow(Math.min(1, lum / 0.6), 1.2)                              // sobre oscuro: las luces llevan los puntos
+            : Math.pow(Math.min(1, Math.max(0, (1 - lum - 0.24) / 0.7)), 1.2)   // piel clara = pocos puntos, sombras = negro
+          let keep = onDark ? headOnly(jx, jy, W, H) : 1
+          if (onDark) {
+            const core = inside(C.data, W, H, ix, iy)
+            ink = 0.2 + (ink - 0.2) * core    // en el borde, grano tenue
+            keep *= 0.25 + 0.75 * core
+          }
+          if (keep < 0.05) continue
           col.push(ink, ink, ink)
           pos.push(jx - W / 2, H / 2 - jy, (depth - 0.35) * DEPTH)
           const ang = Math.random() * Math.PI * 2, rad = 500 + Math.random() * 700
           sca.push(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, (Math.random() - 0.3) * 900)
-          rnd.push(Math.random(), Math.random(), Math.random(), a)
+          rnd.push(Math.random(), Math.random(), Math.random(), a * keep)
         }
       }
 
@@ -145,7 +181,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
       geo.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 4))
 
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' })
-      renderer.setClearColor(0xffffff, 1)
+      renderer.setClearColor(0xffffff, onDark ? 0 : 1)
       const scene = new THREE.Scene()
       const FOV = 28
       const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 4000)
@@ -158,6 +194,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
         uScan: { value: 9999 },
         uMouse: { value: new THREE.Vector3(9999, 9999, 0) },
         uRadius: { value: 55 },
+        uColor: { value: onDark ? new THREE.Vector3(0.9, 0.92, 0.95) : new THREE.Vector3(0.02, 0.02, 0.03) },
       }
       const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: true })
       const points = new THREE.Points(geo, mat)
@@ -278,14 +315,14 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
     })().catch(() => setFallback(true))
 
     return () => { disposed = true; cleanup() }
-  }, [src, depthSrc, reduceMotion, lowPerformance])
+  }, [src, depthSrc, onDark, reduceMotion, lowPerformance])
 
   return (
     <div
       ref={wrapRef}
       role="img"
       aria-label={alt}
-      style={{ position: 'relative', width: '100%', height: '100%', background: '#ffffff', borderRadius: '24px', overflow: 'hidden', touchAction: 'pan-y' }}
+      style={{ position: 'relative', width: '100%', height: '100%', background: onDark ? 'transparent' : '#ffffff', borderRadius: '24px', overflow: 'hidden', touchAction: 'pan-y' }}
     >
       {fallback
         // eslint-disable-next-line @next/next/no-img-element
@@ -293,10 +330,10 @@ export default function ParticlePortrait3D({ src, depthSrc, alt }: Props) {
         : <canvas ref={canvasRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />}
 
       {/* Marcas tipo HUD */}
-      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', color: 'rgba(0,0,0,0.55)', fontSize: '0.6rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+      {!onDark && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', color: 'rgba(0,0,0,0.55)', fontSize: '0.6rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
         <span style={{ position: 'absolute', left: '14%', top: '13%', width: '46%', height: '7px', borderLeft: '1px solid currentColor', borderRight: '1px solid currentColor', backgroundImage: 'repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10%)', opacity: 0.8 }} />
         <span style={{ position: 'absolute', left: '16px', bottom: '14px' }}>Mueve el cursor</span>
-      </div>
+      </div>}
     </div>
   )
 }
