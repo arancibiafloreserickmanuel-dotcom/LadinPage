@@ -3,11 +3,13 @@
 import { useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { gsap, ScrollTrigger, registerGSAPPlugins } from '@/lib/gsap-setup'
+import { gsap, registerGSAPPlugins } from '@/lib/gsap-setup'
 import { categories } from '@/content/categories'
 import { categoriesCopy } from '@/content/copy'
 import { useMotionPreferences } from '@/lib/motion'
 import { playSfx } from '@/lib/sfx'
+import { enterArea, preloadArea } from '@/lib/area-entrance'
+import AreasFloor from './AreasFloor'
 
 interface CategoriesSectionProps {
   isReturning?: boolean
@@ -15,86 +17,53 @@ interface CategoriesSectionProps {
 
 export default function CategoriesSection({ isReturning = false }: CategoriesSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
-  const titleRef   = useRef<HTMLHeadingElement>(null)
 
   // Keyed by slug for direct access in handleCardClick
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   const isAnimating    = useRef(false)
   const canInteractRef = useRef(false)
-  const stRef          = useRef<InstanceType<typeof ScrollTrigger> | null>(null)
 
   const router = useRouter()
-  const { reduceMotion, lowPerformance } = useMotionPreferences()
-  const isReduced = reduceMotion || lowPerformance
+  // en celular también va el piso y el enfoque: solo se quitan si el equipo pide menos movimiento
+  const { reduceMotion: isReduced } = useMotionPreferences()
 
-  // ── Title animation ──────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!titleRef.current) return
-    registerGSAPPlugins()
-
-    const ctx = gsap.context(() => {
-      const words = Array.from(
-        (titleRef.current as HTMLHeadingElement).querySelectorAll<HTMLSpanElement>('.word-inner')
-      )
-      if (!words.length) return
-
-      // Reduce-motion: CSS se encarga (opacity:1 !important en media query)
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-      ScrollTrigger.create({
-        trigger: titleRef.current as Element,
-        start:   'top 88%',
-        once:    true,
-        onEnter: () => {
-          gsap.to(words, {
-            y: 0, opacity: 1,
-            duration: 1.0, ease: 'power3.out', stagger: 0.16,
-            onComplete: () => {
-              words.forEach((el) => {
-                const outer = el.parentElement
-                if (outer) outer.style.overflow = 'visible'
-                el.classList.add('is-visible')
-              })
-            },
-          })
-        },
-      })
-    }, titleRef)
-
-    return () => ctx.revert()
-  }, [])
-
-  // ── Cards entrance animation ──────────────────────────────────────────────────
+  // ── Las tarjetas vuelven desde el lado por el que se fueron, según el scroll ──
   useEffect(() => {
     registerGSAPPlugins()
     const section = sectionRef.current
-    const cards   = Object.values(cardRefs.current).filter((c): c is HTMLDivElement => Boolean(c))
-    if (!section || cards.length === 0) return
+    if (!section) return
+    const slots = [...section.querySelectorAll<HTMLElement>('[data-slot]')]
 
     if (isReduced) {
-      const ctx = gsap.context(() => {
-        gsap.fromTo(cards, { opacity: 0 }, {
-          opacity: 1, duration: 0.5, stagger: 0.06,
-          onComplete: () => { canInteractRef.current = true },
-          scrollTrigger: { trigger: section, start: 'top 80%', toggleActions: 'play none none none' },
-        })
-      }, section)
-      return () => ctx.revert()
+      canInteractRef.current = true
+      return
     }
 
-    const ctx = gsap.context(() => {
-      gsap.set(cards, { opacity: 0, scale: 0.92, y: 60 })
-      const tween = gsap.to(cards, {
-        opacity: 1, scale: 1, y: 0,
-        duration: 0.9, stagger: 0.15, ease: 'power2.out',
-        onComplete: () => { canInteractRef.current = true },
-        scrollTrigger: { trigger: section, start: 'top 80%', toggleActions: 'play none none none' },
+    let frame = 0
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const h = window.innerHeight
+      const w = window.innerWidth
+      slots.forEach((slot, i) => {
+        // 0 al asomar por abajo, 1 cuando ya subió algo menos de media pantalla
+        const t = Math.min(1, Math.max(0, (h - slot.getBoundingClientRect().top) / (h * 0.45)))
+        const rest = (1 - t) ** 3
+        const x = (i % 2 ? 1 : -1) * rest * w * 0.75
+        slot.style.transform = rest < 0.0005 ? '' : `translate3d(${x.toFixed(1)}px,0,0)`
       })
-      stRef.current = tween.scrollTrigger ?? null
-    }, section)
-
-    return () => ctx.revert()
+      canInteractRef.current = true
+    }
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame)
+      if (entry.isIntersecting) frame = requestAnimationFrame(draw)
+    }, { rootMargin: '100% 0px' })
+    seen.observe(section)
+    return () => {
+      cancelAnimationFrame(frame)
+      seen.disconnect()
+      gsap.set(slots, { clearProps: 'transform' })
+    }
   }, [isReduced])
 
   // ── Hover ─────────────────────────────────────────────────────────────────────
@@ -118,7 +87,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
   }, [])
 
   // ── Click: overlay imagen con CSS transition ────────────────────────────────
-  const handleCardClick = useCallback((category: { slug: string; coverImage: string }) => {
+  const handleCardClick = useCallback(async (category: { slug: string; coverImage: string }) => {
     if (isAnimating.current) return
     isAnimating.current = true
 
@@ -130,6 +99,21 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
     const rect = card.getBoundingClientRect()
 
     playSfx('project-open', { gap: 400 })
+
+    // datos para que "Atrás" devuelva a esta tarjeta
+    sessionStorage.setItem('zoomSlug',    category.slug)
+    sessionStorage.setItem('zoomImage',   category.coverImage)
+    sessionStorage.setItem('zoomScrollY', String(window.scrollY))
+    sessionStorage.setItem('zoomRect',    JSON.stringify({
+      top: rect.top, left: rect.left,
+      width: rect.width, height: rect.height,
+    }))
+
+    const go = () => router.push(`/categoria/${category.slug}`, { scroll: false })
+    if (!isReduced) {
+      if (!(await enterArea(category.slug, card, go))) go()
+      return
+    }
 
     const overlay = document.createElement('div')
     overlay.style.cssText = `
@@ -152,14 +136,6 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
                   border-radius 1.8s cubic-bezier(0.16,1,0.3,1);
     `
     document.body.appendChild(overlay)
-
-    sessionStorage.setItem('zoomSlug',    category.slug)
-    sessionStorage.setItem('zoomImage',   category.coverImage)
-    sessionStorage.setItem('zoomScrollY', String(window.scrollY))
-    sessionStorage.setItem('zoomRect',    JSON.stringify({
-      top: rect.top, left: rect.left,
-      width: rect.width, height: rect.height,
-    }))
 
     // Doble rAF: fuerza al browser a pintar el estado inicial antes de animar
     requestAnimationFrame(() => {
@@ -184,51 +160,33 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
         setTimeout(() => overlay.remove(), 400)
       }, 300)  // espera 300ms para que Next.js monte la nueva página
     }, 1800)
-  }, [router])
-
-  const titleWords = categoriesCopy.sectionTitle.split(' ')
+  }, [router, isReduced])
 
   return (
     <section
       ref={sectionRef}
       id="categories-section"
       aria-label="Categorías de negocios"
-      style={{ backgroundColor: '#f0f1fa', paddingTop: '15vh', opacity: 1 }}
+      style={{ backgroundColor: '#f0f1fa', overflowX: 'clip', opacity: 1 }}
     >
-      {/* ── Title — texto puro, glow vivo, emerge de abajo al scroll ──── */}
-      <div className="pb-20 px-6 text-center">
-        <h2
-          ref={titleRef}
-          aria-label={categoriesCopy.sectionTitle}
-          className="font-display"
-          style={{
-            margin:        0,
-            padding:       0,
-            fontWeight: 400,
-            fontSize:      'clamp(2.75rem, 7vw, 7rem)',
-            letterSpacing: '-0.04em',
-            lineHeight:    1,
-            color:         '#000000',
-          }}
-        >
-          {titleWords.map((word, i) => (
-            <span key={i} className="word-outer">
-              <span className="word-inner">{word}</span>
-            </span>
-          ))}
+      {isReduced ? (
+        <h2 className="font-display px-6 pb-20 pt-[15vh] text-center uppercase" style={{ margin: 0, fontWeight: 400, fontSize: 'clamp(2.75rem, 10vw, 10rem)', letterSpacing: '-0.04em', lineHeight: 1, color: '#000000' }}>
+          {categoriesCopy.sectionTitle}
         </h2>
-      </div>
+      ) : (
+        <AreasFloor />
+      )}
 
       {/* ── Cards grid — tarjetas apaisadas, radio 24px, gap corto ── */}
       <div
         className="grid grid-cols-1 sm:grid-cols-2 max-w-[1600px] mx-auto pb-24"
-        style={{ gap: '56px 24px', paddingLeft: 'max(16px, 5vw)', paddingRight: 'max(16px, 5vw)' }}
+        style={{ gap: '56px 24px', position: 'relative', marginTop: isReduced ? 0 : '-32vh', paddingLeft: 'max(16px, 5vw)', paddingRight: 'max(16px, 5vw)' }}
       >
         {categories.map((cat) => {
           const tags = cat.businesses.slice(0, 6).map((b) => b.name).join(' • ')
           return (
+            <div key={cat.id} data-slot>
             <div
-              key={cat.id}
               role="button"
               tabIndex={0}
               onClick={() => handleCardClick({ slug: cat.id, coverImage: cat.portada ?? '' })}
@@ -238,7 +196,8 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
                   handleCardClick({ slug: cat.id, coverImage: cat.portada ?? '' })
                 }
               }}
-              onMouseEnter={() => handleMouseEnter(cat.id)}
+              onMouseEnter={() => { preloadArea(cat.id); handleMouseEnter(cat.id) }}
+              onPointerDown={() => preloadArea(cat.id)}
               onMouseLeave={handleMouseLeave}
               style={{ cursor: 'pointer' }}
             >
@@ -278,6 +237,7 @@ export default function CategoriesSection({ isReturning = false }: CategoriesSec
                   {cat.name}
                 </p>
               </div>
+            </div>
             </div>
           )
         })}

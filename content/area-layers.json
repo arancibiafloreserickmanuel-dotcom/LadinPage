@@ -1,0 +1,51 @@
+{
+  "belleza-estilo": {
+    "focus": [
+      -0.179,
+      -0.193
+    ],
+    "sharp": 0.232
+  },
+  "construccion-industria-hogar": {
+    "focus": [
+      -0.072,
+      0.007
+    ],
+    "sharp": 0.244
+  },
+  "educacion-formacion": {
+    "focus": [
+      -0.186,
+      -0.028
+    ],
+    "sharp": 0.34
+  },
+  "gastronomia-retail": {
+    "focus": [
+      -0.042,
+      -0.027
+    ],
+    "sharp": 0.202
+  },
+  "salud-bienestar": {
+    "focus": [
+      0.135,
+      0.03
+    ],
+    "sharp": 0.288
+  },
+  "servicios-profesionales": {
+    "focus": [
+      -0.203,
+      0.217
+    ],
+    "sharp": 0.34
+  },
+  "tecnologia-ingenieria": {
+    "focus": [
+      -0.156,
+      -0.072
+    ],
+    "sharp": 0.34
+  }
+}

@@ -75,7 +75,18 @@ async function batmon() {
   // une los brillos blancos de las alas: cierra huecos de hasta ~36 px
   const flip = dark.map((v) => 1 - v), out = inside(flip, w, h), wide = dark.map((_, i) => (out[i] < 36 ? 1 : 0))
   const back = inside(wide, w, h), body = dark.map((_, i) => (back[i] > 34 ? 1 : 0))
-  const alpha = await blur(body.map((v) => v * 255), w, h, 1.4)
+  // se recorta solo la tinta: los blancos de las alas y el borde claro quedan como fondo
+  const fine = await blur(gray, w, h, 1)
+  const ink = body.map((v, i) => (v && fine[i] < 150 ? 1 : 0))
+  // fuera las motas sueltas
+  const mark = new Uint8Array(w * h)
+  for (let i = 0; i < ink.length; i++) {
+    if (!ink[i] || mark[i]) continue
+    const piece = [i]; mark[i] = 1
+    for (let n = 0; n < piece.length; n++) { const j = piece[n]; for (const k of [j - 1, j + 1, j - w, j + w]) if (ink[k] && !mark[k]) { mark[k] = 1; piece.push(k) } }
+    if (piece.length < 80) for (const j of piece) ink[j] = 0
+  }
+  const alpha = await blur(ink.map((v) => v * 255), w, h, 0.8)
   const d = inside(body, w, h), relief = new Float32Array(w * h)
   for (let i = 0; i < d.length; i++) relief[i] = body[i] ? 0.35 + 0.65 * Math.sqrt(clamp(d[i] / 110)) : 0.35
   const near = await blur(body.map((v) => v * 255), w, h, 9)

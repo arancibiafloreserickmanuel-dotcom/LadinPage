@@ -19,6 +19,9 @@ export interface DepthState {
   far: number
   /** Giro, radianes */
   tilt: number
+  /** Qué punto de la portada queda al centro y cuál se ve nítido (-0.5…0.5) */
+  pan?: number[]
+  focus?: number[]
 }
 
 export interface DepthView {
@@ -34,7 +37,7 @@ precision highp float;
 uniform sampler2D uBack, uFront, uRelief;
 uniform vec2 uQuad[4];   // en px del lienzo, con y hacia abajo
 uniform float uRadius;
-uniform vec2 uSize, uFit, uPointer;
+uniform vec2 uSize, uFit, uPointer, uPan, uFocus;
 uniform float uDepth, uBlur, uNear, uFar, uTilt, uSharp;
 out vec4 color;
 
@@ -73,7 +76,8 @@ void main() {
   float edge = 1.0 - smoothstep(-1.0, 0.5, length(max(corner, 0.0)) - uRadius);
   if (uRadius < 0.5) edge = 1.0;
   float ratio = card.x / card.y;
-  float tall = max(uFit.y, uFit.x / ratio) / 1600.0;
+  // sin encuadre (áreas): igual que object-fit: cover sobre la portada cuadrada
+  float tall = uFit.x > 0.0 ? max(uFit.y, uFit.x / ratio) / 1600.0 : min(1.0, 1.0 / ratio);
   vec2 p = (at - 0.5) * vec2(tall * ratio, tall);
   float c = cos(uTilt), s = sin(uTilt);
   p = mat2(c, -s, s, c) * p;
@@ -82,13 +86,13 @@ void main() {
 
   // objeto: se busca qué punto del relieve queda delante de este píxel
   vec2 look = uPointer * 0.05 * uDepth;
-  vec2 q0 = p / uNear;
+  vec2 q0 = uPan + p / uNear;
   vec2 q = q0;
   for (int i = 0; i < 6; i++) {
     float h = relief(q);
-    q = mix(q, q0 * (1.0 - 0.16 * uDepth * h) + look * (h - 0.25), 0.7);
+    q = mix(q, uPan + (q0 - uPan) * (1.0 - 0.16 * uDepth * h) + look * (h - 0.25), 0.7);
   }
-  float far = smoothstep(uSharp, uSharp + 0.32, length(q));
+  float far = smoothstep(uSharp, uSharp + 0.32, length(q - uFocus));
 
   vec2 b = p / uFar - look * 0.5;
   vec3 back = vec3(0.0);
@@ -97,8 +101,8 @@ void main() {
   const int N = 22;
   for (int i = 0; i < N; i++) {
     float t = (float(i) + grain) / float(N);
-    back += texture(uBack, 0.5 + b * (1.0 - uBlur * 0.55 * t)).rgb;
-    front += texture(uFront, 0.5 + q * (1.0 - uBlur * 0.22 * far * t));
+    back += texture(uBack, 0.5 + uPan + b * (1.0 - uBlur * 0.55 * t)).rgb;
+    front += texture(uFront, 0.5 + uFocus + (q - uFocus) * (1.0 - uBlur * 0.22 * far * t));
     float turn = (t + grain) * 6.2832 * 3.0;
     shade += texture(uFront, 0.5 + q0 - vec2(0.0, 0.022) - look * 0.6 + vec2(cos(turn), sin(turn)) * 0.045 * t).a;
   }
@@ -120,20 +124,20 @@ void main() {
 
 const loaded = new Map<string, Promise<HTMLImageElement[]>>()
 
-/** Descarga las capas de un proyecto (una sola vez). */
-export function loadLayers(id: string) {
-  let layers = loaded.get(id)
+/** Descarga las capas de una carpeta (una sola vez). */
+export function loadLayers(folder: string) {
+  let layers = loaded.get(folder)
   if (!layers) {
     layers = Promise.all(
       ['fondo', 'frente', 'relieve'].map(async (name) => {
         const img = new Image()
-        img.src = `/proyectos/${id}/${name}.webp`
+        img.src = `${folder}/${name}.webp`
         await img.decode()
         return img
       }),
     )
-    layers.catch(() => loaded.delete(id))
-    loaded.set(id, layers)
+    layers.catch(() => loaded.delete(folder))
+    loaded.set(folder, layers)
   }
   return layers
 }
@@ -177,10 +181,10 @@ export function createDepthView(canvas: HTMLCanvasElement, layers: HTMLImageElem
   })
   gl.uniform2f(u('uFit'), ...mural.fit)
   gl.uniform1f(u('uSharp'), mural.sharp)
-  const at = Object.fromEntries(['uQuad', 'uRadius', 'uSize', 'uPointer', 'uDepth', 'uBlur', 'uNear', 'uFar', 'uTilt'].map((n) => [n, u(n)]))
+  const at = Object.fromEntries(['uQuad', 'uRadius', 'uSize', 'uPointer', 'uDepth', 'uBlur', 'uNear', 'uFar', 'uTilt', 'uPan', 'uFocus'].map((n) => [n, u(n)]))
 
   return {
-    draw({ quad, radius, x, y, depth, blur, near, far, tilt }) {
+    draw({ quad, radius, x, y, depth, blur, near, far, tilt, pan = [0, 0], focus = [0, 0] }) {
       const { width, height } = canvas
       const k = width / canvas.offsetWidth
       gl.viewport(0, 0, width, height)
@@ -193,6 +197,8 @@ export function createDepthView(canvas: HTMLCanvasElement, layers: HTMLImageElem
       gl.uniform1f(at.uNear, near)
       gl.uniform1f(at.uFar, far)
       gl.uniform1f(at.uTilt, tilt)
+      gl.uniform2f(at.uPan, pan[0], pan[1])
+      gl.uniform2f(at.uFocus, focus[0], focus[1])
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     },
     dispose() {

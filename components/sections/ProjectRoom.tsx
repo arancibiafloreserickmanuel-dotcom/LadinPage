@@ -83,7 +83,7 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
 
     const load = async (wall: Wall) => {
       if (!wall.project.mural || wall.layers) return
-      wall.layers = await loadLayers(wall.project.id).catch(() => undefined)
+      wall.layers = await loadLayers(`/proyectos/${wall.project.id}`).catch(() => undefined)
     }
     const prepare = (wall: Wall) => {
       if (wall.view !== undefined || !wall.layers || !wall.project.mural) return

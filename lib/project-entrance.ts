@@ -1,4 +1,4 @@
-// Entrada a un proyecto: el cuadro se despega como una tarjeta hasta tapar la pantalla,
+// Entrada a un proyecto o a un área: el cuadro se despega como una tarjeta hasta tapar la pantalla,
 // el zoom sigue avanzando mientras aparece el 3D, se abre la página y el cuadro se desvanece hacia la cámara. El lienzo vive en <body>
 // para que siga visible mientras Next cambia de página.
 import type { DepthView } from './depth-view'
@@ -15,14 +15,22 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (v: number) => { const t = clamp(v); return t * t * t * (t * (t * 6 - 15) + 10) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-export function enterProject({ canvas, view, from, start, go }: {
+export function enterProject({ canvas, view, from, start, go, side = -1, open = 0.66, zoom = 1, focus = [0, 0] }: {
   canvas: HTMLCanvasElement
   view: DepthView
   /** Dónde está el cuadro en pantalla */
   from: () => DOMRect
   start: { x: number; y: number }
   go: () => void
+  /** De qué lado está la imagen: -1 izquierda, 1 derecha. La transición arranca desde ese lado */
+  side?: -1 | 1
+  /** Cuánto se abre el encuadre al despegar (1 = no se abre) y cuánto avanza después */
+  open?: number
+  zoom?: number
+  /** El objeto que queda nítido (-0.5…0.5 de la portada) */
+  focus?: number[]
 }) {
+  const lag = side < 0 ? LAG : [LAG[1], LAG[0], LAG[3], LAG[2]]
   const path = location.pathname
   const touch = matchMedia('(hover: none)').matches
   let box = from()
@@ -86,7 +94,7 @@ export function enterProject({ canvas, view, from, start, go }: {
     const corners = [[box.left, box.top, 0, 0], [box.right, box.top, w, 0], [box.right, box.bottom, w, h], [box.left, box.bottom, 0, h]]
     view.draw({
       quad: corners.flatMap(([x0, y0, x1, y1], i) => {
-        const t = smooth((time - LAG[i]) / GROW)
+        const t = smooth((time - lag[i]) / GROW)
         return [mix(x0, x1, t), mix(y0, y1, t)]
       }),
       radius: Math.min(56, w * 0.08) * Math.sin(Math.PI * clamp(time / FULL)) ** 0.6,
@@ -96,9 +104,12 @@ export function enterProject({ canvas, view, from, start, go }: {
       // barrido extra mientras la tarjeta va en el aire
       blur: 1.2 * deep + 0.45 * Math.sin(Math.PI * clamp(time / FULL)),
       // primero el encuadre se abre (se ve más fondo) y desde ahí avanza sin parar
-      near: mix(1, 0.66, grow) * (1 + push) * (1 + 0.45 * leave * leave),
-      far: mix(1, 0.72, grow) * (1 + 1.7 * push) * (1 + 0.6 * leave),
-      tilt: -0.05 * deep - 0.04 * push,
+      near: mix(1, open, grow) * (1 + push * zoom) * (1 + 0.45 * leave * leave),
+      far: mix(1, Math.min(1, open + 0.06), grow) * (1 + 1.7 * push * zoom) * (1 + 0.6 * leave),
+      tilt: side * (0.05 * deep + 0.04 * push) * zoom,
+      // el encuadre se va centrando en el objeto
+      pan: [focus[0] * deep * 0.7, focus[1] * deep * 0.7],
+      focus,
     })
     canvas.style.opacity = String(1 - leave)
     if (leave > 0) canvas.style.pointerEvents = 'none'

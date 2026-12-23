@@ -537,6 +537,9 @@ export default function CategoryPageClient({ category, slug }: Props) {
 
       {/* ── HORIZONTAL SCROLL ────────────────────────────────────────────── */}
       {!isReduced && (
+        // envoltorio propio: GSAP mete un espaciador alrededor de lo que fija, y sin esto
+        // React no puede quitarlo cuando el equipo resulta ser lento (celular)
+        <div>
         <div
           ref={hContainerRef}
           style={{
@@ -713,6 +716,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
               </div>
             </div>
           ))}
+        </div>
         </div>
       )}
 
