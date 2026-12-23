@@ -96,8 +96,7 @@ export function readCreases(chains, joints) {
 	for (const [k, tilt] of [[-0.2, 0.5], [-0.09, 0.3], [0.03, 0.1], [0.14, -0.1]]) {
 		add(belly.clone().addScaledVector(across, k), across.clone().addScaledVector(along, tilt), 0.3, 0.011, 0.24);
 	}
-	// pliegue profundo entre el pulgar y la palma, y el de debajo del meñique
-	add(V(0.12, 2.2, 0.32), V(1, -0.35, 0), 0.5, 0.022, 0.8);
+	// pliegue de debajo del meñique
 	add(V(-0.42, 2.58, 0.3), V(0.25, 1, 0.1), 0.24, 0.013, 0.32);
 	add(V(-0.4, 2.46, 0.3), V(0.4, 1, 0), 0.18, 0.011, 0.18);
 	// muñeca
