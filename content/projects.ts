@@ -8,6 +8,8 @@ export interface Project {
   url?: string
   cover?: string
   images: string[]
+  /** Capas para el efecto 3D de la sala (scripts/bake-mural.mjs). `fit`: ancho y alto que siempre se ven, de 1600; `sharp`: radio nítido alrededor del logo, 0…1 */
+  mural?: { fit: [number, number]; sharp: number }
   /** Qué se hizo / diseño aplicado (primer panel) */
   services?: string[]
   design?: string
@@ -31,6 +33,7 @@ export const projects: Project[] = [
     summary: 'La app propia de un club de running y pliometría: los socios entrenan con GPS, comparten sus logros, se enteran de los eventos y pagan su membresía por QR, todo desde el celular y con la marca del club.',
     url: 'https://batmon-crowd.onrender.com/',
     cover: '/proyectos/batmon-crowd/cover.webp',
+    mural: { fit: [1000, 950], sharp: 0.3 },
     logo: '/proyectos/batmon-crowd/logo.png',
     video: '/proyectos/batmon-crowd/anuncio.mp4',
     poster: '/proyectos/batmon-crowd/anuncio-poster.jpg',
@@ -55,6 +58,7 @@ export const projects: Project[] = [
     summary: 'El sistema completo de una cafetería: mesas, pedidos, barra y cocina, caja, inventario, recetas, proveedores y equipo, todo en una libreta dibujada a mano que se usa desde el celular. Cada persona ve solo lo suyo, funciona aunque se caiga el internet y un asistente con IA responde sobre el negocio con los datos reales.',
     url: 'https://micelio-cafe-sucre.pages.dev',
     cover: '/proyectos/micelio/cover.webp',
+    mural: { fit: [950, 1180], sharp: 0.17 },
     logo: '/proyectos/micelio/logo.png',
     video: '/proyectos/micelio/anuncio.mp4',
     moreVideos: ['/proyectos/micelio/anuncio-dueno.mp4'],

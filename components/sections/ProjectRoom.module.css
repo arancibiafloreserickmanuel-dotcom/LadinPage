@@ -1,0 +1,235 @@
+/* Sala de galería: suelo, techo y tres paredes en 3D del navegador.
+   Todo se mide al doble de su tamaño en pantalla y se mira desde el doble de
+   lejos (--d = 2 × perspective), así los cuadros cercanos no salen borrosos. */
+.room {
+  --d: 165svh; /* de la cámara a la pared del fondo */
+  --w: 72vw;
+  --h: 100svh;
+  --len: calc(var(--d) * 1.5); /* las paredes siguen por detrás de la cámara */
+  --pic-h: 62svh;
+  --pic-w: 76svh;
+  --pic-at: calc(var(--d) * 0.11); /* del rincón del fondo al cuadro */
+  --turn: 0deg;
+  --tilt: 0deg;
+  --cam-x: 0px; /* dónde está la cámara */
+  --cam-z: var(--d);
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: #f4f3f1;
+  perspective: calc(var(--d) / 2);
+  touch-action: pan-y;
+}
+
+.scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--d) / 2)) rotateX(var(--tilt)) rotateY(var(--turn))
+    translate3d(calc(var(--cam-x) * -1), 0, calc(var(--cam-z) * -1));
+}
+
+.surface {
+  position: absolute;
+}
+
+.back {
+  left: calc(var(--w) / -2);
+  top: calc(var(--h) / -2);
+  width: var(--w);
+  height: var(--h);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 75% 80% at 50% 40%, #fbfaf8 0%, #f1f0ed 60%, #dddbd7 100%);
+}
+
+.title {
+  margin: 0;
+  color: #000;
+  font-weight: 400;
+  font-size: min(13vw, 22svh);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.side {
+  top: calc(var(--h) / -2);
+  left: 0;
+  width: var(--len);
+  height: var(--h);
+  transform-origin: 0 50%;
+  backface-visibility: hidden; /* de frente a la otra pared, la cámara puede quedar detrás de esta */
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.04), transparent 14%, transparent 82%, rgb(0 0 0 / 0.08)), #f3f2ef;
+}
+
+.left {
+  transform: translateX(calc(var(--w) / -2)) rotateY(90deg) translateX(calc(var(--len) * -1));
+}
+
+.right {
+  transform: translateX(calc(var(--w) / 2)) rotateY(-90deg);
+}
+
+/* el rincón del fondo, algo más oscuro */
+.side::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.left::before {
+  background: linear-gradient(to left, rgb(0 0 0 / 0.1), transparent 14%);
+}
+.right::before {
+  background: linear-gradient(to right, rgb(0 0 0 / 0.1), transparent 14%);
+}
+
+.floor,
+.ceiling {
+  left: calc(var(--w) / -2);
+  top: 0;
+  width: var(--w);
+  height: var(--len);
+  transform-origin: 50% 0;
+}
+.floor {
+  transform: translateY(calc(var(--h) / 2)) rotateX(90deg);
+  background: linear-gradient(to bottom, #cfcdc9 0%, #dddbd8 20%, #e6e4e1 60%);
+}
+.ceiling {
+  transform: translateY(calc(var(--h) / -2)) rotateX(90deg);
+  background: linear-gradient(to bottom, #e6e5e2 0%, #f8f7f5 22%, #ffffff 60%);
+}
+
+/* Los cuadros van en su propio plano, pegado a la pared y no dentro de ella: la pared
+   pasa por detrás de la cámara y ahí el navegador no detecta los clics. */
+.piece {
+  --y: 12svh;
+  position: absolute;
+  left: 0;
+  top: calc(var(--h) / -2 + var(--y));
+  width: var(--pic-w);
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+  color: #000;
+  outline: none;
+}
+.onLeft {
+  transform: translateX(calc(var(--w) / -2 + 4px)) rotateY(90deg)
+    translateX(calc((var(--pic-at) + var(--pic-w)) * -1));
+}
+.onRight {
+  transform: translateX(calc(var(--w) / 2 - 4px)) rotateY(-90deg) translateX(var(--pic-at));
+}
+
+/* el texto va hacia el lado cercano de la pared, donde se lee más grande */
+.onRight {
+  text-align: right;
+}
+
+.picture {
+  position: relative;
+  height: var(--pic-h);
+  overflow: hidden;
+  background: #e6e4e1;
+  box-shadow: 0 1.6svh 5svh rgb(0 0 0 / 0.28), 0 0.3svh 1svh rgb(0 0 0 / 0.2);
+}
+.picture .mural {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  max-width: none;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.picture img {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.piece:hover .picture img,
+.piece:focus-visible .picture img {
+  transform: scale(1.04);
+}
+.piece:focus-visible .picture {
+  outline: 0.6svh solid #000;
+  outline-offset: 1svh;
+}
+
+.tags {
+  margin: 3.4svh 0 0;
+  font-size: 2.3svh;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.name {
+  margin: 0.8svh 0 0;
+  font-weight: 400;
+  font-size: 7svh;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Celular en vertical: sala más estrecha y cuadros más angostos */
+@media (max-aspect-ratio: 1/1) {
+  .room {
+    --d: 84svh;
+    --w: 104vw;
+    --h: 80svh;
+    --pic-h: 48svh;
+    --pic-w: 55svh;
+    --pic-at: calc(var(--d) * 0.1);
+  }
+  .piece {
+    --y: 11svh;
+  }
+  .name {
+    font-size: 5.4svh;
+  }
+}
+
+.leave {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 3svh;
+  translate: -50% 0;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.leave[data-on="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.room::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5svh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(230 228 225 / 0), #e6e4e1);
+}
+
+/* El suelo sigue un poco para que la sección siguiente aparezca sin tapar la sala */
+.after {
+  height: 26vh;
+  background: #e6e4e1;
+}
