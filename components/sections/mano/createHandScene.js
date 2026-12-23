@@ -4,9 +4,13 @@ import Arm from './Arm'
 import BackgroundPlane from './BackgroundPlane'
 import BeamCompositor from './BeamCompositor'
 import LightGradient from './LightGradient'
+import { createPaperFace, PAPER_IN_PORTRAIT } from './PaperFace'
+
+const PORTRAIT = { w: 530, h: 570 }
+const step = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b)
 
 /** Monta la escena dentro de `host` y devuelve la función que la desmonta. */
-export async function createHandScene(host) {
+export async function createHandScene(host, ui) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const size = () => ({ width: host.clientWidth || 1, height: host.clientHeight || 1 })
   let { width, height } = size()
@@ -42,13 +46,14 @@ export async function createHandScene(host) {
   spot.shadow.bias = -0.002
   scene.add(spot, spot.target)
 
-  const arm = await Arm.load('/mano/arm_bones.glb')
+  const arm = await Arm.load('/mano/arm_bones.glb', '/mano/puno.bin')
   // Mano abierta hacia arriba, como un cuenco bajo la cara (pose calculada desde los huesos)
   // En móvil la mano va centrada justo debajo de la cabeza
   arm.position.set(width < height ? 2.1 : 1.4, width < height ? -2.2 : -2.54, -0.82)
   arm.rotation.set(-1.282, -0.178, 1.363)
   arm.scale.setScalar(width < height ? 2.8 : 3.1)
   arm.dropForearm(0.23) // el antebrazo entra desde abajo; la mano no se mueve
+  arm.shapeFist()
   scene.add(arm)
 
   const background = new BackgroundPlane()
@@ -57,7 +62,8 @@ export async function createHandScene(host) {
 
   // Luz tenue y cálida sobre la mano
   const glow = new THREE.PointLight(0xffd9b0, 0.9, 7, 2)
-  glow.position.set(width < height ? 0.1 : -0.35, -1.3, 0.5)
+  const glowX = width < height ? 0.1 : -0.35
+  glow.position.set(glowX, -1.3, 0.5)
   scene.add(glow)
   // Contraluz frío para dibujar el contorno de la mano
   const rim = new THREE.DirectionalLight(0x9fc4ff, 0.45)
@@ -94,6 +100,69 @@ export async function createHandScene(host) {
 
   host.appendChild(renderer.domElement)
 
+  // ── Al bajar: arena → foto origami → papel arrugado dentro del puño ──
+  const paper = await createPaperFace('/nosotros/origami.webp', '/nosotros/papel.bin')
+  paper.mesh.visible = false
+  scene.add(paper.mesh)
+  const faceAt = new THREE.Vector3()
+  const ray = new THREE.Raycaster()
+  const ndc = new THREE.Vector2()
+  const paperPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.2) // z = -0.2
+  const corner = new THREE.Vector3()
+  let progress = 0
+
+  const scrollProgress = () => {
+    const rect = ui.track.getBoundingClientRect()
+    return THREE.MathUtils.clamp(-rect.top / Math.max(1, rect.height - window.innerHeight), 0, 1)
+  }
+
+  /** Punto de la escena que se ve en el píxel (x, y) del lienzo. */
+  const toScene = (x, y, target) => {
+    ray.setFromCamera(ndc.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera)
+    ray.ray.intersectPlane(paperPlane, target)
+    return target
+  }
+
+  /** Coloca la foto plana justo encima del retrato de arena. */
+  const placeOverPortrait = () => {
+    const card = ui.card.getBoundingClientRect()
+    const view = host.getBoundingClientRect()
+    // misma cámara que el retrato (ParticlePortrait3D)
+    const tan = Math.tan((28 * Math.PI) / 360)
+    const dist = Math.max((PORTRAIT.h * 0.4) / tan, (PORTRAIT.w * 0.82) / (2 * tan * (card.width / card.height)))
+    const k = (card.height / (2 * dist * tan)) * (dist / (dist - 50))
+    const { x, y, size } = PAPER_IN_PORTRAIT
+    const cx = card.left - view.left + card.width / 2 + (x + size / 2 - PORTRAIT.w / 2) * k
+    const cy = card.top - view.top + card.height / 2 - (PORTRAIT.h / 2 - (y + size / 2) - PORTRAIT.h * 0.11) * k
+    toScene(cx, cy, faceAt)
+    const side = toScene(cx + (size * k) / 2, cy, corner).distanceTo(faceAt) * 2
+    paper.uniforms.uSide.value = side
+    paper.uniforms.uAt.value.copy(faceAt)
+  }
+
+  const applyScroll = () => {
+    const p = progress
+    const leave = step(0.02, 0.16, p)          // se van las letras
+    const turn = step(0.12, 0.34, p)           // arena → foto
+    // se arruga mientras el puño se cierra (el apretón final va en la simulación)
+    const crumple = THREE.MathUtils.clamp((p - 0.5) / 0.36, 0, 1)
+
+    ui.overlay.style.opacity = String(1 - leave)
+    ui.card.style.transform = `translateY(${-step(0.04, 0.3, p) * height * 0.05}px)`
+    ui.shade.style.opacity = String(1 - turn)
+
+    const line = turn <= 0 ? -100 : THREE.MathUtils.lerp(0, 450, turn)
+    ui.cutRef.current = line
+    ui.card.style.visibility = turn >= 1 ? 'hidden' : 'visible'
+
+    const u = paper.uniforms
+    paper.mesh.visible = turn > 0
+    u.uCut.value = turn >= 1 ? 2 : (line - PAPER_IN_PORTRAIT.y) / PAPER_IN_PORTRAIT.size
+    u.uFrame.value = crumple * paper.lastFrame
+    placeOverPortrait()
+  }
+
+
   const pointer = { x: 0, y: 0 }
   const onMove = (e) => {
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1
@@ -116,9 +185,15 @@ export async function createHandScene(host) {
     camera.position.z = 8 * distanceScale()
     camera.lookAt(target)
 
-    arm.update(elapsed * 0.45)
+    progress = d(progress, scrollProgress(), 9, delta)
+    const fist = step(0.44, 0.82, progress)
+    // al cerrarse sube hacia la luz para que se lean los dedos
+    glow.intensity = 0.9 + 2.2 * fist
+    glow.position.set(glowX - 0.35 * fist, -1.3 - 0.1 * fist, 0.5 + 1.7 * fist)
+    arm.update(elapsed * 0.45, fist)
     background.update(camera)
     compositor.update(elapsed)
+    applyScroll()
     compositor.render(renderer, scene, camera)
   }
 
@@ -151,6 +226,7 @@ export async function createHandScene(host) {
       o.geometry?.dispose()
       o.material?.dispose?.()
     })
+    paper.dispose()
     gradient.texture.dispose()
     probeTarget.dispose()
     compositor.dispose()

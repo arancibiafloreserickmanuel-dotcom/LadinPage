@@ -12,6 +12,11 @@ const DESCRIPTION =
 export default function HandHero() {
   const ref = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const shadeRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const cutRef = useRef(-100)
 
   useEffect(() => {
     const host = ref.current
@@ -19,7 +24,15 @@ export default function HandHero() {
     let dead = false
     let cleanup = () => {}
     import('./createHandScene')
-      .then(({ createHandScene }) => createHandScene(host))
+      .then(({ createHandScene }) =>
+        createHandScene(host, {
+          track: trackRef.current!,
+          card: cardRef.current!,
+          shade: shadeRef.current!,
+          overlay: overlayRef.current!,
+          cutRef,
+        }),
+      )
       .then((dispose) => {
         if (dead) return dispose()
         cleanup = dispose
@@ -34,14 +47,16 @@ export default function HandHero() {
 
   return (
     <>
+    {/* El alto extra es el recorrido de scroll de la secuencia */}
+    <div ref={trackRef} style={{ height: '360svh', background: '#010204' }}>
     <section
       aria-label="Nuestro equipo"
-      style={{ position: 'relative', height: '100svh', minHeight: 560, background: '#010204', overflow: 'hidden', color: '#ffffff' }}
+      style={{ position: 'sticky', top: 0, height: '100svh', minHeight: 560, background: '#010204', overflow: 'hidden', color: '#ffffff' }}
     >
       <div ref={ref} aria-hidden style={{ position: 'absolute', inset: 0, opacity: ready ? 1 : 0, transition: 'opacity 1.2s ease' }} />
 
       {/* Marcas y textos: no bloquean el cursor */}
-      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      <div ref={overlayRef} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         {[6, 28, 72, 94].map((x) => (
           <span key={x} aria-hidden className="hidden md:block" style={{ position: 'absolute', left: `${x}%`, top: '50%', opacity: 0.45, fontWeight: 300, fontSize: '1.3rem' }}>+</span>
         ))}
@@ -63,16 +78,19 @@ export default function HandHero() {
 
       {/* El mismo retrato de abajo (mismo componente), sin tarjeta y en granos claros */}
       <div
+        ref={cardRef}
         className="left-[7vw] top-[15%] h-[52%] w-[86vw] md:left-[37%] md:top-[6%] md:h-[75%] md:w-auto md:-translate-x-1/2 md:aspect-[4/5]"
-        // sombra suave detrás de la cabeza para que el haz no se mezcle con los granos
-        style={{ position: 'absolute', background: 'radial-gradient(ellipse 50% 46% at 50% 42%, rgba(1,2,4,0.94) 0%, rgba(1,2,4,0.86) 52%, rgba(1,2,4,0) 100%)' }}
+        style={{ position: 'absolute' }}
       >
-        <ParticlePortrait3D onDark src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato del desarrollador hecho de arena" />
+        {/* sombra suave detrás de la cabeza para que el haz no se mezcle con los granos */}
+        <div ref={shadeRef} aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 50% 46% at 50% 42%, rgba(1,2,4,0.94) 0%, rgba(1,2,4,0.86) 52%, rgba(1,2,4,0) 100%)' }} />
+        <ParticlePortrait3D onDark cutRef={cutRef} src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato del desarrollador hecho de arena" />
       </div>
 
       {/* Solo el borde inferior se apaga a negro, sin lavar la mano ni la cara */}
       <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '12%', pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(1,2,4,0), #010204)' }} />
     </section>
+    </div>
 
     {/* La transición al fondo claro ocurre fuera del efecto */}
     <div aria-hidden style={{ height: '32vh', background: 'linear-gradient(to bottom, #010204 0%, #15171f 18%, #4a4d5a 42%, #9fa1ae 66%, #d9dbe6 85%, #f0f1fa 100%)' }} />

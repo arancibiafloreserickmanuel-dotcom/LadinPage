@@ -13,6 +13,8 @@ interface Props {
   alt: string
   /** Para fondo oscuro: sin tarjeta, sin hombros y con granos claros */
   onDark?: boolean
+  /** Fila de la foto (px) por encima de la cual la arena ya se fue */
+  cutRef?: { current: number }
 }
 
 const VERT = /* glsl */ `
@@ -28,6 +30,7 @@ uniform float uScan;
 uniform vec3  uMouse;
 uniform float uRadius;
 uniform vec3  uColor;
+uniform float uCut;
 varying vec3  vColor;
 varying float vAlpha;
 
@@ -46,6 +49,10 @@ void main() {
   float f = smoothstep(uRadius, 0.0, dist);
   p.xy += normalize(dv + 0.001) * f * f * 7.0 * e;
 
+  // La arena que ya es foto se levanta un poco y desaparece
+  float gone = smoothstep(uCut, uCut + 40.0, aTarget.y);
+  p.xy += (aRand.yz - 0.5) * 60.0 * gone * (1.0 - gone) * 4.0;
+
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float ink = aColor.x;                                   // 0 = claro, 1 = oscuro
@@ -55,7 +62,7 @@ void main() {
   float sc = exp(-pow((p.y - uScan) / 26.0, 2.0));
   gl_PointSize *= 1.0 + 0.5 * sc;
   vColor = uColor;
-  vAlpha = e * (0.35 + 0.65 * ink) * aRand.w;
+  vAlpha = e * (0.35 + 0.65 * ink) * aRand.w * (1.0 - gone);
 }
 `
 
@@ -113,7 +120,7 @@ function pixels(im: HTMLImageElement) {
   return { data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }
 }
 
-export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false }: Props) {
+export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false, cutRef }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = useState(false)
@@ -194,6 +201,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false 
         uScan: { value: 9999 },
         uMouse: { value: new THREE.Vector3(9999, 9999, 0) },
         uRadius: { value: 55 },
+        uCut: { value: 99999 },
         uColor: { value: onDark ? new THREE.Vector3(0.9, 0.92, 0.95) : new THREE.Vector3(0.02, 0.02, 0.03) },
       }
       const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: true })
@@ -265,6 +273,8 @@ export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false 
         raf = requestAnimationFrame(frame)
         if (!visible) return
         const t = clock.getElapsedTime()
+        const cut = cutRef?.current ?? -100
+        uniforms.uCut.value = cut <= -100 ? 99999 : H / 2 - cut
         uniforms.uTime.value = t
         ptr.sx += (ptr.x - ptr.sx) * 0.06
         ptr.sy += (ptr.y - ptr.sy) * 0.06
@@ -315,7 +325,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false 
     })().catch(() => setFallback(true))
 
     return () => { disposed = true; cleanup() }
-  }, [src, depthSrc, onDark, reduceMotion, lowPerformance])
+  }, [src, depthSrc, onDark, cutRef, reduceMotion, lowPerformance])
 
   return (
     <div
