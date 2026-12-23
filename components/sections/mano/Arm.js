@@ -56,8 +56,9 @@ export default class Arm extends THREE.Group {
 
 	/**
 	 * Dobla el antebrazo `angle` radianes hacia abajo a partir de la muñeca, sin
-	 * mover la mano. El hueso del modelo queda muy atrás, así que se curva la
-	 * malla. Llamar una sola vez, con la pose del brazo ya puesta.
+	 * mover la mano, y lo alarga para que el corte del codo quede fuera de la
+	 * pantalla. El hueso del modelo queda muy atrás, así que se deforma la malla.
+	 * Llamar una sola vez, con la pose del brazo ya puesta.
 	 */
 	dropForearm(angle) {
 		const finger = this.handBone?.getObjectByName("middle");
@@ -67,7 +68,8 @@ export default class Arm extends THREE.Group {
 		const front = finger.getWorldPosition(new THREE.Vector3());
 		const wrist = back.clone().lerp(front, 0.63);
 		const along = back.sub(front).setZ(0).normalize(); // de la mano hacia el codo
-		wrist.addScaledVector(along, -1); // medido en la malla: donde el antebrazo se une a la palma
+		const k = this.scale.x / 3.1; // las medidas de abajo se tomaron a escala 3.1
+		wrist.addScaledVector(along, -k); // medido en la malla: donde el antebrazo se une a la palma
 		const axis = new THREE.Vector3(0, 0, 1);
 		this.traverse((mesh) => {
 			if (!mesh.isMesh) return;
@@ -87,8 +89,10 @@ export default class Arm extends THREE.Group {
 				rest.fromBufferAttribute(position, i);
 				const origin = skinned(i, world.copy(rest)).clone();
 				world.copy(origin).applyMatrix4(mesh.matrixWorld);
-				const bend = -angle * THREE.MathUtils.smoothstep(world.clone().sub(wrist).dot(along), -0.3, 0.35);
+				const reach = world.clone().sub(wrist).dot(along); // distancia desde la muñeca hacia el codo
+				const bend = -angle * THREE.MathUtils.smoothstep(reach, -0.3 * k, 0.35 * k);
 				if (bend === 0) continue;
+				const stretch = Math.max(0, reach - 3 * k) * 1.8;
 
 				// parte lineal de malla -> mundo para este vértice
 				col.forEach((c, k) => skinned(i, c.copy(rest).setComponent(k, rest.getComponent(k) + 1)).sub(origin));
@@ -98,7 +102,7 @@ export default class Arm extends THREE.Group {
 				turn.makeRotationAxis(axis, bend);
 				change.copy(toWorld).invert().multiply(turn).multiply(toWorld);
 
-				const moved = world.clone().sub(wrist).applyAxisAngle(axis, bend).add(wrist).sub(world);
+				const moved = world.clone().sub(wrist).addScaledVector(along, stretch).applyAxisAngle(axis, bend).add(wrist).sub(world);
 				rest.add(moved.applyMatrix4(skin.copy(toWorld).invert()));
 				position.setXYZ(i, rest.x, rest.y, rest.z);
 				if (!normals) continue;

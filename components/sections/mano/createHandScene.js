@@ -44,10 +44,11 @@ export async function createHandScene(host) {
 
   const arm = await Arm.load('/mano/arm_bones.glb')
   // Mano abierta hacia arriba, como un cuenco bajo la cara (pose calculada desde los huesos)
-  arm.position.set(width < height ? 1.5 : 1.4, width < height ? -2.3 : -2.54, -0.82)
+  // En móvil la mano va centrada justo debajo de la cabeza
+  arm.position.set(width < height ? 2.1 : 1.4, width < height ? -2.2 : -2.54, -0.82)
   arm.rotation.set(-1.282, -0.178, 1.363)
-  arm.scale.setScalar(3.1)
-  arm.dropForearm(0.22) // el antebrazo entra desde abajo; la mano no se mueve
+  arm.scale.setScalar(width < height ? 2.8 : 3.1)
+  arm.dropForearm(0.23) // el antebrazo entra desde abajo; la mano no se mueve
   scene.add(arm)
 
   const background = new BackgroundPlane()
@@ -56,7 +57,7 @@ export async function createHandScene(host) {
 
   // Luz tenue y cálida sobre la mano
   const glow = new THREE.PointLight(0xffd9b0, 0.9, 7, 2)
-  glow.position.set(width < height ? -0.5 : -0.35, -1.3, 0.5)
+  glow.position.set(width < height ? 0.1 : -0.35, -1.3, 0.5)
   scene.add(glow)
   // Contraluz frío para dibujar el contorno de la mano
   const rim = new THREE.DirectionalLight(0x9fc4ff, 0.45)

@@ -42,7 +42,6 @@ export default function HandHero() {
 
       {/* Marcas y textos: no bloquean el cursor */}
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-        <span aria-hidden className="hidden md:block" style={{ position: 'absolute', left: '5vw', top: '18%', fontSize: '0.65rem', fontFamily: 'monospace', letterSpacing: '0.3em' }}>[[ 001 ]]</span>
         {[6, 28, 72, 94].map((x) => (
           <span key={x} aria-hidden className="hidden md:block" style={{ position: 'absolute', left: `${x}%`, top: '50%', opacity: 0.45, fontWeight: 300, fontSize: '1.3rem' }}>+</span>
         ))}
@@ -55,8 +54,8 @@ export default function HandHero() {
         </h2>
 
         <p
-          className="left-[7vw] right-[7vw] bottom-[15%] md:left-auto md:right-[5vw] md:bottom-[20%] md:max-w-[320px]"
-          style={{ position: 'absolute', margin: 0, fontSize: '0.85rem', lineHeight: 1.6, textShadow: '0 1px 12px #000' }}
+          className="left-[7vw] right-[7vw] bottom-[7%] md:left-auto md:right-[5vw] md:bottom-[20%] md:max-w-[320px]"
+          style={{ position: 'absolute', zIndex: 1, margin: 0, fontSize: '0.85rem', lineHeight: 1.6, textShadow: '0 1px 12px #000' }}
         >
           {DESCRIPTION}
         </p>
