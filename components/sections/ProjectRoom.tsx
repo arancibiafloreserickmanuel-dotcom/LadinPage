@@ -21,7 +21,6 @@ const LOOK_TOUCH = 33 // en celular hay que girar más para ver cada pared
 const LOOK_FOCUSED = 4 // de frente a una pared, solo un leve movimiento
 const WALK = 0.45 // desde cuánto más atrás se entra a la sala
 const WALK_TIME = 1.8
-const WALL_BLUR = 0.4 // cuánto se barre el fondo del cuadro antes de entrar
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -92,11 +91,9 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       const k = Math.min(window.devicePixelRatio || 1, 2, 1100 / wall.picture.offsetWidth)
       canvas.width = Math.round(wall.picture.offsetWidth * k)
       canvas.height = Math.round(wall.picture.offsetHeight * k)
-      canvas.className = styles.live
       wall.view = createDepthView(canvas, wall.layers, wall.project.mural)
       if (!wall.view) return
-      wall.canvas = canvas
-      wall.picture.appendChild(canvas)
+      wall.canvas = canvas // se prepara sin mostrarlo; aparece al entrar
     }
 
     const focus = (to: Side) => {
@@ -124,12 +121,11 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       if (!wall.view || !wall.canvas) return go()
       const { view, canvas } = wall
       const { x, y } = pointer()
-      const amount = Math.abs(turned)
       wall.view = undefined // desde aquí lo dibuja la entrada
       enterProject({
         canvas, view, go,
         from: () => wall.picture.getBoundingClientRect(),
-        start: { x, y, depth: amount, blur: WALL_BLUR * amount },
+        start: { x, y },
       })
     }
 
@@ -155,14 +151,8 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       room.style.setProperty('--cam-x', `${mix(0, wall?.x ?? 0, amount).toFixed(2)}px`)
       room.style.setProperty('--cam-z', `${mix(far * (1 + walk), wall?.z ?? 0, amount).toFixed(2)}px`)
 
-      if (wall && !entering) {
-        if (amount > 0.85) prepare(wall)
-        if (wall.view) {
-          const { offsetWidth: w, offsetHeight: h } = wall.picture
-          wall.view.draw({ rect: { x: 0, y: 0, w, h }, ...pointer(), depth: amount, blur: WALL_BLUR * amount, near: 1, far: 1 + 0.08 * amount, tilt: 0 })
-          wall.canvas!.style.opacity = '1'
-        }
-      }
+      // de frente, la portada se ve plana; solo se deja listo el 3D para que el clic responda ya
+      if (wall && !entering && amount > 0.85) prepare(wall)
       frame = requestAnimationFrame(draw)
     }
 
@@ -263,7 +253,7 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
 
   return (
     <>
-      <section ref={ref} className={styles.room}>
+      <section ref={ref} className={styles.room} data-side={side}>
         <div className={styles.scene}>
           <div className={`${styles.surface} ${styles.ceiling}`} />
           <div className={`${styles.surface} ${styles.floor}`} />

@@ -1,10 +1,13 @@
-// Entrada a un proyecto: el cuadro crece hasta llenar la pantalla con el logo en 3D,
-// se abre la página y el cuadro se desvanece hacia la cámara. El lienzo vive en <body>
+// Entrada a un proyecto: el cuadro se despega como una tarjeta hasta tapar la pantalla,
+// el zoom sigue avanzando mientras aparece el 3D, se abre la página y el cuadro se desvanece hacia la cámara. El lienzo vive en <body>
 // para que siga visible mientras Next cambia de página.
 import type { DepthView } from './depth-view'
 
-const GROW = 1.05 // s que tarda en llenar la pantalla
-const HOLD = 2.1 // s hasta que se abre la página
+const GROW = 1.25 // s que tarda cada esquina en llegar
+// cada esquina sale a su tiempo (arriba izq., arriba der., abajo der., abajo izq.)
+const LAG = [0.14, 0, 0.22, 0.34]
+const FULL = GROW + Math.max(...LAG)
+const HOLD = 3.2 // s hasta que se abre la página
 const LEAVE = 0.7
 const MAX_PIXELS = 1.8e6
 
@@ -17,7 +20,7 @@ export function enterProject({ canvas, view, from, start, go }: {
   view: DepthView
   /** Dónde está el cuadro en pantalla */
   from: () => DOMRect
-  start: { x: number; y: number; depth: number; blur: number }
+  start: { x: number; y: number }
   go: () => void
 }) {
   const path = location.pathname
@@ -62,10 +65,12 @@ export function enterProject({ canvas, view, from, start, go }: {
     eye.x += (goal.x - eye.x) * follow
     eye.y += (goal.y - eye.y) * follow
 
-    if (time < GROW) box = from()
-    const grow = smooth(time / GROW)
-    const deep = smooth((time - 0.15) / 1.1)
-    const push = 1 - (1 - clamp(time / (HOLD + 0.6))) ** 2
+    if (time < 0.1) box = from()
+    const grow = smooth(time / FULL)
+    // el 3D empieza cuando el zoom ya va avanzado y sube despacio
+    const deep = smooth((time - 0.7) / 2)
+    // el zoom no se detiene al llenar la pantalla: cada vez va más rápido
+    const push = Math.min(1.2, 0.13 * Math.max(0, time - 0.8) ** 1.5)
 
     if (!gone && time >= HOLD) {
       gone = true
@@ -76,20 +81,24 @@ export function enterProject({ canvas, view, from, start, go }: {
     if (out >= 0 || (gone && location.pathname !== path)) out = Math.max(0, out) + Math.min(dt, 0.1)
     const leave = out > 0 ? clamp((out - 0.15) / LEAVE) : 0
 
+    const w = window.innerWidth
+    const h = window.innerHeight
+    const corners = [[box.left, box.top, 0, 0], [box.right, box.top, w, 0], [box.right, box.bottom, w, h], [box.left, box.bottom, 0, h]]
     view.draw({
-      rect: {
-        x: mix(box.left, 0, grow),
-        y: mix(box.top, 0, grow),
-        w: mix(box.width, window.innerWidth, grow),
-        h: mix(box.height, window.innerHeight, grow),
-      },
+      quad: corners.flatMap(([x0, y0, x1, y1], i) => {
+        const t = smooth((time - LAG[i]) / GROW)
+        return [mix(x0, x1, t), mix(y0, y1, t)]
+      }),
+      radius: Math.min(56, w * 0.08) * Math.sin(Math.PI * clamp(time / FULL)) ** 0.6,
       x: eye.x,
       y: eye.y,
-      depth: mix(start.depth, 1, deep),
-      blur: mix(start.blur, 1, deep),
-      near: 1 + 0.12 * push + 0.4 * leave * leave,
-      far: 1 + 0.3 * push + 0.3 * leave,
-      tilt: -0.07 * deep,
+      depth: deep,
+      // barrido extra mientras la tarjeta va en el aire
+      blur: 1.2 * deep + 0.45 * Math.sin(Math.PI * clamp(time / FULL)),
+      // primero el encuadre se abre (se ve más fondo) y desde ahí avanza sin parar
+      near: mix(1, 0.66, grow) * (1 + push) * (1 + 0.45 * leave * leave),
+      far: mix(1, 0.72, grow) * (1 + 1.7 * push) * (1 + 0.6 * leave),
+      tilt: -0.05 * deep - 0.04 * push,
     })
     canvas.style.opacity = String(1 - leave)
     if (leave > 0) canvas.style.pointerEvents = 'none'

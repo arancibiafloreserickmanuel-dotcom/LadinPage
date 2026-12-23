@@ -144,20 +144,16 @@
   aspect-ratio: 1;
   translate: -50% -50%;
 }
-.live {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
 .picture img {
   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .piece:hover .picture img,
 .piece:focus-visible .picture img {
   transform: scale(1.04);
+}
+/* de frente no hay aumento: así el 3D arranca justo sobre la portada */
+.room:not([data-side='0']) .picture img {
+  transform: none;
 }
 .piece:focus-visible .picture {
   outline: 0.6svh solid #000;

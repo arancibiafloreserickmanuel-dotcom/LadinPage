@@ -3,8 +3,10 @@
 // Con depth = 0 y blur = 0 dibuja exactamente el mural colgado en la pared.
 
 export interface DepthState {
-  /** Dónde se dibuja dentro del lienzo, en px CSS */
-  rect: { x: number; y: number; w: number; h: number }
+  /** Las cuatro esquinas en px CSS: arriba izq., arriba der., abajo der., abajo izq. */
+  quad: number[]
+  /** Redondeo de las esquinas, px CSS */
+  radius: number
   /** Cursor, -1…1 */
   x: number
   y: number
@@ -30,7 +32,8 @@ in vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }`
 const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uBack, uFront, uRelief;
-uniform vec4 uRect;      // en px del lienzo, con y hacia abajo
+uniform vec2 uQuad[4];   // en px del lienzo, con y hacia abajo
+uniform float uRadius;
 uniform vec2 uSize, uFit, uPointer;
 uniform float uDepth, uBlur, uNear, uFar, uTilt, uSharp;
 out vec4 color;
@@ -38,13 +41,38 @@ out vec4 color;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float relief(vec2 q) { return texture(uRelief, q + 0.5).r; }
 
+float cross2(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
+
+// qué punto (0…1) de la tarjeta deformada cae en el píxel p
+vec2 onCard(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
+  vec2 e = b - a, f = d - a, g = a - b + c - d, h = p - a;
+  float k2 = cross2(g, f), k1 = cross2(e, f) + cross2(h, g), k0 = cross2(h, e);
+  if (abs(k2) < 0.001 * abs(k1)) return vec2((h.x * k1 + f.x * k0) / (e.x * k1 - g.x * k0), -k0 / k1);
+  float w = k1 * k1 - 4.0 * k0 * k2;
+  if (w < 0.0) return vec2(-1.0);
+  w = sqrt(w);
+  float v = (-k1 - w) * 0.5 / k2;
+  float u = (h.x - f.x * v) / (e.x + g.x * v);
+  if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0) {
+    v = (-k1 + w) * 0.5 / k2;
+    u = (h.x - f.x * v) / (e.x + g.x * v);
+  }
+  return vec2(u, v);
+}
+
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y);
-  vec2 at = (px - uRect.xy) / uRect.zw;
+  vec2 at = onCard(px, uQuad[0], uQuad[1], uQuad[2], uQuad[3]);
   if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) { color = vec4(0.0); return; }
 
   // el encuadre crece hasta que cabe todo el logo, sea cual sea la forma de la pantalla
-  float ratio = uRect.z / uRect.w;
+  vec2 card = 0.5 * vec2(
+    length(uQuad[1] - uQuad[0]) + length(uQuad[2] - uQuad[3]),
+    length(uQuad[3] - uQuad[0]) + length(uQuad[2] - uQuad[1]));
+  vec2 corner = abs(at - 0.5) * card - card * 0.5 + uRadius;
+  float edge = 1.0 - smoothstep(-1.0, 0.5, length(max(corner, 0.0)) - uRadius);
+  if (uRadius < 0.5) edge = 1.0;
+  float ratio = card.x / card.y;
   float tall = max(uFit.y, uFit.x / ratio) / 1600.0;
   vec2 p = (at - 0.5) * vec2(tall * ratio, tall);
   float c = cos(uTilt), s = sin(uTilt);
@@ -87,7 +115,7 @@ void main() {
 
   vec3 rgb = back * (1.0 - front.a) + front.rgb;
   rgb += (hash(gl_FragCoord.xy + 7.0) - 0.5) * 0.05 * uBlur;
-  color = vec4(clamp(rgb, 0.0, 1.0), 1.0);
+  color = vec4(clamp(rgb, 0.0, 1.0) * edge, edge);
 }`
 
 const loaded = new Map<string, Promise<HTMLImageElement[]>>()
@@ -149,15 +177,16 @@ export function createDepthView(canvas: HTMLCanvasElement, layers: HTMLImageElem
   })
   gl.uniform2f(u('uFit'), ...mural.fit)
   gl.uniform1f(u('uSharp'), mural.sharp)
-  const at = Object.fromEntries(['uRect', 'uSize', 'uPointer', 'uDepth', 'uBlur', 'uNear', 'uFar', 'uTilt'].map((n) => [n, u(n)]))
+  const at = Object.fromEntries(['uQuad', 'uRadius', 'uSize', 'uPointer', 'uDepth', 'uBlur', 'uNear', 'uFar', 'uTilt'].map((n) => [n, u(n)]))
 
   return {
-    draw({ rect, x, y, depth, blur, near, far, tilt }) {
+    draw({ quad, radius, x, y, depth, blur, near, far, tilt }) {
       const { width, height } = canvas
       const k = width / canvas.offsetWidth
       gl.viewport(0, 0, width, height)
       gl.uniform2f(at.uSize, width, height)
-      gl.uniform4f(at.uRect, rect.x * k, rect.y * k, rect.w * k, rect.h * k)
+      gl.uniform2fv(at.uQuad, quad.map((v) => v * k))
+      gl.uniform1f(at.uRadius, radius * k)
       gl.uniform2f(at.uPointer, x, y)
       gl.uniform1f(at.uDepth, depth)
       gl.uniform1f(at.uBlur, blur)
