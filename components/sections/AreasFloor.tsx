@@ -22,6 +22,7 @@ export default function AreasFloor() {
     const lines = [...el.querySelectorAll<HTMLElement>('[data-line]')]
     const sticky = el.firstElementChild as HTMLElement
     const title = el.querySelector<HTMLElement>('h2')!
+    const floor = sticky.firstElementChild as HTMLElement
     let frame = 0
     let last = -1
 
@@ -31,13 +32,17 @@ export default function AreasFloor() {
       const p = clamp(-box.top / Math.max(1, box.height - sticky.offsetHeight))
       if (p === last) return
       last = p
-      const leave = clamp((p - 0.3) / 0.65) ** 2
+      const leave = clamp((p - 0.3) / 0.55) ** 2
       lines.forEach((line, i) => {
         const way = i % 2 ? 1 : -1
         // primero se deslizan y después se van enteras; las de adelante salen antes
         const out = clamp(leave * (1 + i * 0.12))
-        line.style.transform = `translateX(${way * (p * 14 + out * 190)}vw)`
+        line.style.transform = `translateX(${way * (p * 14 + out * 320)}vw)`
       })
+      // en perspectiva las filas del fondo tardan en salir: al final no puede asomar ninguna
+      const gone = clamp((p - 0.82) / 0.1)
+      floor.style.opacity = String(1 - gone)
+      floor.style.visibility = gone === 1 ? 'hidden' : 'visible'
       // del negro del piso al fondo claro donde quedan ordenadas
       const light = clamp((p - 0.6) / 0.35)
       sticky.style.backgroundColor = mix([17, 17, 17], [240, 241, 250], light)
