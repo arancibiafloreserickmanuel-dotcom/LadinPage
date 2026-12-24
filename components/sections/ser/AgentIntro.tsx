@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { brandName } from '@/content/copy'
 
 /** Recorrido de scroll, en alturas de pantalla. */
-const LENGTH = 7.8
+const LENGTH = 12.5
 
 export default function AgentIntro() {
   const trackRef = useRef<HTMLDivElement>(null)
@@ -30,7 +30,7 @@ export default function AgentIntro() {
     const onFrame = (p: number) => {
       const real = progress()
       // el nombre se va hacia arriba mientras la cámara entra
-      const out = Math.min(1, Math.max(0, p / 0.09))
+      const out = Math.min(1, Math.max(0, p / 0.055))
       text.style.opacity = String(1 - out)
       text.style.transform = `translate3d(0, ${-out * 14}vh, 0)`
       // cuando el cubo ya llena la pantalla, se funde con la sección real

@@ -1,7 +1,28 @@
 import * as THREE from 'three'
 import { COMMON } from './glsl'
 
-/** El ser del agente: núcleo, piel viva, neuronas, rayos y datos que viajan y se apagan. */
+/**
+ * El ser del agente: núcleo, piel viva, neuronas, rayos y datos que viajan y se apagan.
+ * Todo nace en el centro: cada latido sale del núcleo por las neuronas, golpea la piel en un punto
+ * y desde ahí la recorre encendiendo sus facetas.
+ */
+
+const PULSE = /* glsl */ `
+// latidos: x = frente que viaja del núcleo a la piel (r 0..1) · y = onda que corre por la piel
+vec2 pulse(vec3 d, float r) {
+  vec2 o = vec2(0.0);
+  for (int i = 0; i < 2; i++) {
+    float t = uTime / 3.4 + float(i) * 0.47, k = floor(t), f = fract(t);
+    float a = 1.0 - dot(d, dirOf(k * 3.71 + float(i) * 41.0));       // 0 en el punto de impacto, 2 al otro lado
+    float go = f / 0.26;
+    o.x += exp(-pow((r - go) * 5.0, 2.0)) * smoothstep(0.5, 0.1, a);
+    float run = (f - 0.24) / 0.76;
+    float ring = exp(-pow((a - run * 2.3) * (4.2 - run * 2.0), 2.0)) * (1.0 - run);
+    o.y += step(0.0, run) * (ring + 1.5 * exp(-a * 7.0) * exp(-run * 6.0));
+  }
+  return o;
+}
+`
 
 export interface BeingUniforms {
   uTime: { value: number }
@@ -65,20 +86,22 @@ uniform float uTime, uSeed, uRadius, uEnergy;
 varying vec3 vN, vV, vDir;
 varying vec2 vUv;
 varying vec4 vInfo; // borde de pétalo, zona activa, zona rayada, distancia
-varying vec3 vSoft; // barrido, agujeros, rayado
+varying vec3 vSoft; // pliegues, agujeros, rayado
+varying float vWave;
 ${COMMON}
+${PULSE}
 float skin(vec3 d, out vec2 c) {
   float t = uTime;
   vec3 w = gn3(d * 1.15 + uSeed + vec3(0.0, t * 0.11, 0.0));
-  vec3 q = d + w * 0.42;
+  vec3 q = d + w * 0.30;
   float lobes = gn(q * 1.35 + uSeed * 2.0 + t * 0.13);
-  c = cells(q * 2.15 + uSeed, t * 0.55);
-  float petal = 1.0 - smoothstep(0.0, 0.95, c.x);     // cada celda es un pétalo hinchado
-  float pleat = 1.0 - abs(gn(q * 5.2 + t * 0.16));    // dobleces finos
+  c = cells(q * 2.05 + uSeed, t * 0.55);
+  float petal = sqrt(max(0.0, 1.0 - c.x * c.x * 1.15)); // cada celda es una escama hinchada con canto vivo
+  float pleat = 1.0 - abs(gn(q * 5.6 + t * 0.16));    // dobleces finos
   // respiración desigual: una onda recorre el cuerpo en vez de escalarlo entero
   float breath = sin(t * 1.25 - d.y * 2.2 + w.x * 3.0) * 0.035 + sin(t * 0.53 + d.x * 2.7) * 0.03;
-  float push = pow(max(0.0, gn(d * 1.1 + vec3(t * 0.21, 0.0, uSeed))), 2.0) * (0.42 + uEnergy * 0.5);
-  return uRadius * (0.9 + lobes * 0.26 + petal * 0.27 + pow(pleat, 5.0) * 0.05 + breath + push);
+  float push = pow(max(0.0, gn(d * 1.1 + vec3(t * 0.21, 0.0, uSeed))), 2.0) * (0.28 + uEnergy * 0.5);
+  return uRadius * (0.76 + lobes * 0.17 + petal * 0.36 + pow(pleat, 7.0) * 0.055 + breath + push);
 }
 void main() {
   vec3 d = normalize(position);
@@ -86,9 +109,10 @@ void main() {
   vec3 b = cross(d, a);
   const float E = 0.012;
   vec2 c, tmp;
-  vec3 p0 = d * skin(d, c);
+  vWave = pulse(d, 1.0).y;
+  vec3 p0 = d * (skin(d, c) + vWave * 0.035);
   vec3 da = normalize(d + a * E), db = normalize(d + b * E);
-  vec3 p1 = da * skin(da, tmp), p2 = db * skin(db, tmp);
+  vec3 p1 = da * (skin(da, tmp) + vWave * 0.035), p2 = db * (skin(db, tmp) + vWave * 0.035);
   vec3 n = normalize(cross(p1 - p0, p2 - p0));
   vec4 mv = modelViewMatrix * vec4(p0, 1.0);
   vN = normalMatrix * n;
@@ -98,7 +122,7 @@ void main() {
   float act = smoothstep(-0.12, 0.5, gn(d * 1.25 + vec3(uSeed, uTime * 0.27, uTime * 0.19)));
   float zone = smoothstep(0.02, 0.32, gn(d * 1.9 + vec3(uTime * 0.09, uSeed * 1.7, 0.0)));
   vInfo = vec4(c.y, act, zone, -mv.z);
-  vSoft = vec3(gn(d * 2.0), gn(d * 1.7 + vec3(uSeed, -uTime * 0.12, uTime * 0.08)) + 0.35 * gn(d * 7.0 + uTime * 0.2), gn(d * 9.0 + uTime * 0.6));
+  vSoft = vec3(gn(d * 6.4 + uSeed + uTime * 0.13), gn(d * 1.7 + vec3(uSeed, -uTime * 0.12, uTime * 0.08)) + 0.35 * gn(d * 7.0 + uTime * 0.2), gn(d * 9.0 + uTime * 0.6));
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -109,14 +133,21 @@ varying vec3 vN, vV, vDir;
 varying vec2 vUv;
 varying vec4 vInfo;
 varying vec3 vSoft;
+varying float vWave;
 ${COMMON}
 void main() {
   float ndv = abs(dot(normalize(vN), normalize(vV)));
-  float rim = pow(1.0 - ndv, 3.2);
-  float glass = pow(1.0 - ndv, 1.4) * 0.014;
-  float crease = 1.0 - smoothstep(0.0, 0.075, vInfo.x);
-  float hair = 1.0 - smoothstep(0.0, 0.022, vInfo.x);
+  float g1 = 1.0 - ndv;
+  float rim = pow(g1, 3.6);
+  float burn = pow(g1, 9.0);                           // canto quemado, como cristal a contraluz
+  float glass = g1 * g1 * 0.006;
+  float crease = 1.0 - smoothstep(0.0, 0.07, vInfo.x);
+  float hair = 1.0 - smoothstep(0.0, 0.016, vInfo.x);
   float act = vInfo.y, zone = vInfo.z;
+  // arrugas finas de celofán: líneas donde el ruido cruza cero
+  float lw = fwidth(vSoft.x) + 1e-4;
+  float fold = 1.0 - smoothstep(lw * 0.5, lw * 1.9, abs(vSoft.x));
+  fold *= 1.0 - smoothstep(0.05, 0.16, lw);
 
   // rayado fino: líneas paralelas que recorren los pliegues
   float s = dot(vDir, normalize(vec3(0.9, 0.18, 0.35))) * 92.0 + vInfo.x * 5.0;
@@ -136,15 +167,17 @@ void main() {
   float data = step(0.80, life) * blink * step(0.18, f.y) * step(f.y, 0.62) * step(f.x, 0.25 + life * 0.6);
   data *= (1.0 - smoothstep(0.5, 1.6, gfw)) * act;
 
-  // una onda de luz sale del cuerpo y barre la piel
-  float sweep = pow(0.5 + 0.5 * sin(uTime * 0.9 + dot(vDir, vec3(2.4, 1.7, -1.9)) + vSoft.x * 3.0), 7.0);
+  // la onda de cada latido enciende las facetas por donde pasa
+  float sweep = min(vWave, 1.6);
 
   float body = glass
-    + rim * (0.10 + act * 0.62 + sweep * 0.45)
-    + crease * (0.012 + act * 0.13)
-    + hair * (0.05 + act * 0.55 + sweep * 0.4)
-    + max(0.0, hatch) * (0.14 + act * 0.26)
-    + data * (0.55 + sweep);
+    + rim * (0.07 + act * 0.42 + sweep * 0.55)
+    + burn * (0.35 + act * 2.4 + sweep * 1.8)
+    + crease * (0.006 + act * 0.10 + sweep * 0.10)
+    + hair * (0.05 + act * 0.75 + sweep * 0.8)
+    + fold * (0.015 + act * 0.22 + sweep * 0.35)
+    + max(0.0, hatch) * (0.05 + act * 0.34 + sweep * 0.3)
+    + data * (0.6 + sweep * 1.4);
 
   // la piel se deshace en datos y se vuelve a formar
   float hole = vSoft.y;
@@ -158,18 +191,19 @@ void main() {
 // ── Cintas: neuronas y rayos ────────────────────────────────────────────────
 
 const RIBBON_VERT = /* glsl */ `
-uniform float uTime, uEnergy;
+uniform float uTime, uEnergy, uDark;
 uniform vec2 uRes;
 attribute vec2 aT;      // recorrido 0..1, lado -1/1
 attribute vec4 aSeed;   // semilla, semilla del padre (-1 = tronco), punto de salida, tipo (0 neurona, 1 rayo, 2 enlace)
 varying float vT, vSide, vKind, vLight, vDepth;
 ${COMMON}
+${PULSE}
 float cyc, phase;
 vec3 trunk(float s, float t, float kind) {
   vec3 d = dirOf(s);
   float len = kind > 0.5 ? 1.55 + h11(s + 3.1) * 1.35 : 0.72 + h11(s + 3.1) * 0.42;
   vec3 side = gn3(vec3(s * 3.7, t * 1.7, uTime * 0.16)) * 0.55 * t;
-  vec3 fine = gn3(vec3(t * (kind > 0.5 ? 9.0 : 5.0), s * 1.9, uTime * (kind > 0.5 ? 0.9 : 0.25))) * (kind > 0.5 ? 0.13 : 0.06) * smoothstep(0.0, 0.25, t);
+  vec3 fine = gn3(vec3(t * (kind > 0.5 ? 9.0 + uDark * 9.0 : 5.0), s * 1.9, uTime * (kind > 0.5 ? 0.9 : 0.25))) * (kind > 0.5 ? 0.13 + uDark * 0.05 : 0.06) * smoothstep(0.0, 0.25, t);
   return d * (0.05 + len * t) + side + fine;
 }
 vec3 path(float t) {
@@ -210,13 +244,13 @@ void main() {
     // rayo: sale del núcleo, corre hasta la punta y se desvanece
     float at = child ? aSeed.z + t * 0.45 : t;
     float head = phase * 2.3;
-    float on = step(0.52 - uEnergy * 0.4, h11(own + cyc * 5.3));
+    float on = step(0.52 - uEnergy * 0.4 - uDark * 0.3, h11(own + cyc * 5.3));
     float front = smoothstep(at, at + 0.05, head);
     float tail = exp(-max(0.0, head - at) * 2.1);
     float tip = exp(-abs(head - at) * 16.0) * 2.4;
     light = on * front * (tail * 0.95 + tip) * (1.0 - smoothstep(0.7, 1.0, phase)) * (1.0 - 0.75 * t) * (child ? 0.7 : 1.0);
     light *= 0.75 + 0.25 * sin(uTime * 41.0 + own * 9.0);
-    w = mix(0.017, 0.004, t) * (child ? 0.6 : 1.0);
+    w = mix(0.017 - uDark * 0.006, 0.004 - uDark * 0.0005, t) * (child ? 0.6 : 1.0);
   } else {
     // neurona: hilo casi apagado; lo que se ve son los paquetes de datos que pasan
     float at = child ? aSeed.z + t * 0.4 : t;
@@ -224,19 +258,32 @@ void main() {
     float pack = exp(-(1.0 - x) * 11.0) * 1.5;
     float x2 = fract(at * 2.1 + uTime * 0.31 + h11(own + 6.0));
     pack += exp(-(1.0 - x2) * 26.0) * step(0.6, h11(own + 8.0));
-    light = (0.05 + pack * 0.8) * (1.0 - smoothstep(0.55, 1.0, t)) * mix(1.0, 0.55, float(child));
+    light = (0.022 + pack * 0.62) * (1.0 - smoothstep(0.55, 1.0, t)) * mix(1.0, 0.55, float(child));
     light *= 0.25 + 0.75 * smoothstep(0.02, 0.3, t);
-    light *= 0.45 + 0.55 * smoothstep(-0.3, 0.4, gn(dirOf(own) * 1.3 + uTime * 0.35));
-    w = mix(0.0085, 0.003, t);
+    light *= 0.25 + 0.75 * smoothstep(-0.2, 0.45, gn(dirOf(own) * 1.5 + uTime * 0.35));
+    light += pulse(dirOf(own), at).x * 1.1 * (1.0 - 0.5 * t);   // el latido baja por las neuronas hasta la piel
+    w = mix(0.006, 0.0026, t);
   }
   // nunca más fina que ~1.4 px: si lo es, se atenúa en vez de parpadear
   float px = w * projectionMatrix[1][1] / depth * uRes.y * 0.5;
+  if (uDark > 0.5) px = min(px, uRes.y * 0.0062 * (1.0 - 0.6 * t));   // los negros nunca engordan al acercarse
   float wide = max(px, 1.4);
   light *= min(1.0, px / 1.4) * 0.35 + 0.65;
   light *= smoothstep(0.1, 0.6, depth);
   cp.xy += nrm * aT.y * wide / uRes * 2.0 * cp.w * 0.9;
   vT = t; vSide = aT.y; vKind = kind; vLight = light; vDepth = depth;
   gl_Position = cp;
+}
+`
+
+/** Rayos negros: tapan la luz que tienen detrás y solo se les ve el filo plateado. */
+const DARK_FRAG = /* glsl */ `
+varying float vT, vSide, vKind, vLight, vDepth;
+void main() {
+  float e = 1.0 - abs(vSide), on = clamp(vLight * 3.2, 0.0, 1.0);
+  float body = smoothstep(0.05, 0.42, e);
+  float rim = smoothstep(0.0, 0.16, e) * (1.0 - smoothstep(0.2, 0.46, e));
+  gl_FragColor = vec4(vec3(0.93, 0.965, 1.0) * rim * on * (0.16 + 0.8 * vLight), body * on);
 }
 `
 
@@ -248,8 +295,8 @@ void main() {
 }
 `
 
-function ribbons(low: boolean) {
-  const r = rng(11)
+function ribbons(low: boolean, dark = false) {
+  const r = rng(dark ? 23 : 11)
   const seeds: [number, number, number, number, number][] = [] // semilla, padre, salida, tipo, tramos
   const tree = (count: number, kids: number, kind: number, seg: number) => {
     for (let i = 0; i < count; i++) {
@@ -258,9 +305,12 @@ function ribbons(low: boolean) {
       for (let k = 0; k < kids; k++) seeds.push([100 + r() * 90, s, 0.28 + r() * 0.55, kind, Math.ceil(seg * 0.6)])
     }
   }
-  tree(low ? 130 : 260, 2, 0, 20)
-  tree(low ? 16 : 26, 5, 1, 40)
-  for (let i = 0; i < (low ? 40 : 90); i++) seeds.push([200 + r() * 90, -1, 0, 2, 1])
+  if (dark) tree(low ? 7 : 11, 4, 1, 40)
+  else {
+    tree(low ? 130 : 260, 2, 0, 20)
+    tree(low ? 16 : 26, 5, 1, 40)
+    for (let i = 0; i < (low ? 40 : 90); i++) seeds.push([200 + r() * 90, -1, 0, 2, 1])
+  }
 
   const t: number[] = []
   const s: number[] = []
@@ -319,12 +369,12 @@ void main() {
   vec2 dir = normalize((cq.xy / max(0.02, cq.w) - cp.xy / max(0.02, cp.w)) * uRes + 1e-5);
   vec2 nrm = vec2(-dir.y, dir.x);
   float k = projectionMatrix[1][1] / depth * uRes.y * 0.5;
-  float w = max(0.0026 * k, 0.75), l = max((0.005 + 0.030 * pow(aData.w, 3.0)) * k, 1.0);
+  float w = max((0.0024 + 0.0022 * step(0.9, aData.z)) * k, 0.75), l = max((0.005 + 0.042 * pow(aData.w, 3.0)) * k, 1.0);
   cp.xy += (dir * position.x * l + nrm * position.y * w) / uRes * 2.0 * cp.w;
   float s = floor(aData.x);
   float env = min(1.0, 0.0026 * k / 0.75 + 0.35) * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.55, 1.0, u));
   float tw = 0.35 + 0.65 * smoothstep(0.2, 1.0, sin(uTime * (1.5 + aData.w * 5.0) + aData.z * 50.0));
-  float burst = 0.06 + 1.7 * smoothstep(-0.05, 0.42, gn(p * 1.9 + vec3(s, uTime * 0.25, 0.0)));
+  float burst = 0.04 + 2.3 * smoothstep(0.02, 0.45, gn(p * 1.9 + vec3(s, uTime * 0.25, 0.0)));
   vLight = env * tw * burst * (0.35 + 0.9 * aData.z) * smoothstep(0.15, 0.7, depth);
   vQ = position.xy;
   gl_Position = cp;
@@ -378,12 +428,20 @@ void main() {
   float r = length(vQ);
   float a = atan(vQ.y, vQ.x);
   vec2 c = vec2(cos(a), sin(a));
-  float beat = 0.86 + 0.14 * sin(uTime * 2.1) + 0.12 * pow(0.5 + 0.5 * sin(uTime * 4.2 + 0.6), 6.0) + uEnergy * 0.3;
-  float spikes = pow(max(0.0, gn(vec3(c * 9.0, uTime * 0.5)) + 0.35), 2.0) + 0.6 * pow(max(0.0, gn(vec3(c * 23.0, 4.0 - uTime * 0.7)) + 0.3), 2.0);
-  float mist = 0.5 + 0.5 * gn(vec3(vQ * 5.0, uTime * 0.35));
-  float l = 0.0021 / (r * r + 0.0011) * (0.55 + mist * 0.5);
-  l += spikes * exp(-r * 8.5) * 0.75;
-  l += exp(-r * 5.0) * 0.035 * mist;
+  float kick = exp(-fract(uTime / 3.4) * 9.0) + exp(-fract(uTime / 3.4 + 0.47) * 9.0); // cada latido nace aquí
+  float beat = 0.82 + 0.12 * sin(uTime * 2.1) + 0.55 * kick + uEnergy * 0.3;
+  float spikes = pow(max(0.0, gn(vec3(c * 9.0, uTime * 0.5)) + 0.30), 2.0) + 0.6 * pow(max(0.0, gn(vec3(c * 23.0, 4.0 - uTime * 0.7)) + 0.25), 2.0);
+  // nube de luz partida en grumos, no un disco liso
+  vec2 w = vQ + 0.05 * vec2(gn(vec3(vQ * 9.0, uTime * 0.4)), gn(vec3(vQ * 9.0 + 7.0, uTime * 0.4)));
+  float cloud = smoothstep(-0.05, 0.55, gn(vec3(w * 8.5 + vec2(0.0, 1.3), uTime * 0.3)) + 0.42 - r * 2.0);
+  float l = 0.0034 / (r * r + 0.0007);
+  l += cloud * exp(-r * 6.0) * 1.15;
+  l += spikes * exp(-r * 7.5) * 0.95;
+  // destello: chispa que titila, con brazos largos y finos
+  float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 3.3 + sin(uTime * 1.7) * 2.0), 3.0) + kick;
+  float ca = cos(0.32 + uTime * 0.05), sa = sin(0.32 + uTime * 0.05);
+  vec2 k = abs(mat2(ca, -sa, sa, ca) * vQ);
+  l += tw * (0.0016 / (k.y + 0.0016) * exp(-k.x * 5.5) + 0.0012 / (k.x + 0.0012) * exp(-k.y * 8.0));
   l *= beat * smoothstep(1.0, 0.45, r);
   gl_FragColor = vec4(vec3(0.95, 0.975, 1.0) * l, 1.0);
 }
@@ -397,10 +455,10 @@ export function createBeing(low: boolean) {
   }
   const group = new THREE.Group()
   const junk: { dispose(): void }[] = []
-  const add = (g: THREE.BufferGeometry, vertexShader: string, fragmentShader: string, extra: Record<string, { value: unknown }> = {}) => {
+  const add = (g: THREE.BufferGeometry, vertexShader: string, fragmentShader: string, extra: Record<string, { value: unknown }> = {}, over: THREE.ShaderMaterialParameters = {}) => {
     const m = new THREE.ShaderMaterial({
       ...additive, vertexShader, fragmentShader, side: THREE.DoubleSide,
-      uniforms: { ...shared, ...extra } as Record<string, THREE.IUniform>,
+      uniforms: { ...shared, ...extra } as Record<string, THREE.IUniform>, ...over,
     })
     const mesh = new THREE.Mesh(g, m)
     mesh.frustumCulled = false
@@ -409,20 +467,23 @@ export function createBeing(low: boolean) {
     return mesh
   }
 
-  const sphere = cubeSphere(low ? 52 : 88)
+  const sphere = cubeSphere(low ? 56 : 100)
   const thin = cubeSphere(low ? 36 : 56)
   const shell = (geo: THREE.BufferGeometry, radius: number, seed: number, gain: number, patch: number) =>
     add(geo, SKIN_VERT, SKIN_FRAG, {
       uRadius: { value: radius }, uSeed: { value: seed }, uGain: { value: gain }, uPatch: { value: patch },
     })
   const skins = [
-    shell(sphere, 1.0, 3.1, 1.35, 0.2),    // cuerpo
-    shell(thin, 0.72, 8.6, 0.5, 0.8),    // piel interior, a trozos
-    shell(thin, 1.24, 14.2, 0.55, 1.0),  // velo exterior roto que se forma y se deshace
+    shell(sphere, 1.06, 3.1, 1.3, 0.12),    // cuerpo
+    shell(thin, 0.7, 8.6, 0.34, 1.0),    // piel interior, a trozos
+    shell(thin, 1.3, 14.2, 0.42, 1.0),  // velo exterior roto que se forma y se deshace
   ]
-  add(ribbons(low), RIBBON_VERT, RIBBON_FRAG)
+  add(ribbons(low), RIBBON_VERT, RIBBON_FRAG, { uDark: { value: 0 } })
   add(swarm(low), DATA_VERT, DATA_FRAG)
   add(new THREE.PlaneGeometry(2, 2), CORE_VERT, CORE_FRAG)
+  add(ribbons(low, true), RIBBON_VERT, DARK_FRAG, { uDark: { value: 1 } }, {
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  }).renderOrder = 9
 
   return {
     group,
