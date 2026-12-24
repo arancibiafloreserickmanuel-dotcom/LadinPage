@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { COMMON } from './glsl'
+import { loadTexture } from './texture'
 
 /**
  * Los hallazgos: el ser elige un cubo, el cubo se abre en una imagen que llena la vista, salen recortes a
@@ -9,7 +10,8 @@ import { COMMON } from './glsl'
 
 const { smoothstep: ss, lerp, clamp } = THREE.MathUtils
 const ATLAS = 8
-const FONT = 'ui-monospace, "SF Mono", Consolas, "Courier New", monospace'
+/** La letra del sitio. */
+const font = (size: number) => `500 ${size}px ${getComputedStyle(document.body).fontFamily}`
 
 const rng = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0
@@ -37,7 +39,7 @@ ${COMMON}
 void main() {
   vec2 uv = vUv;
   // renglones que se corren de sitio mientras llega la imagen
-  float row = floor(uv.y * 34.0), beat = floor(uTime * 11.0);
+  float row = floor(uv.y * 18.0), beat = floor(uTime * 11.0);
   uv.x += (h21(vec2(row, beat + uSeed)) - 0.5) * uGlitch * step(0.62, h21(vec2(row + 9.0, beat * 0.5 + uSeed)));
   vec2 at = uRect.xy + clamp(uv, 0.004, 0.996) * uRect.zw;
   vec3 c = pow(texture2D(uMap, at).rgb, vec3(2.2));
@@ -45,12 +47,9 @@ void main() {
   c = mix(vec3(l) * vec3(0.93, 0.98, 1.0), c, uColor) * uGain;
   // recorte quemado: casi todo blanco, apenas asoma la foto
   c = mix(c, vec3(1.05, 1.04, 1.0) * (0.72 + 0.6 * l), uWhite);
-  // trama de pantalla: renglones finos y, por zonas, una rejilla
+  // trama de pantalla: renglones finos, casi imperceptibles
   float w = fwidth(vUv.y) * 230.0;
-  c *= 1.0 - 0.30 * step(0.5, fract(vUv.y * 230.0)) * (1.0 - smoothstep(0.35, 0.9, w));
-  float zone = step(0.66, h21(floor(vUv * vec2(5.0, 3.0)) + uSeed));
-  vec2 m = abs(fract(vUv * vec2(160.0, 90.0)) - 0.5);
-  c *= 1.0 - 0.45 * zone * smoothstep(0.30, 0.42, max(m.x, m.y)) * (1.0 - smoothstep(0.35, 0.9, fwidth(vUv.x) * 160.0));
+  c *= 1.0 - 0.10 * step(0.5, fract(vUv.y * 230.0)) * (1.0 - smoothstep(0.35, 0.9, w));
   vec2 e = min(vUv, 1.0 - vUv);
   float a = uAlpha * smoothstep(0.0, uSoft, e.x) * smoothstep(0.0, uSoft * 1.6, e.y);
   if (uSoft < 0.002) a = uAlpha;
@@ -91,9 +90,9 @@ function ink(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) 
   t.anisotropy = 4
   return t
 }
-function type(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, gap = 0.24) {
-  c.font = `600 ${size}px ${FONT}`
-  for (const ch of text) { c.fillText(ch, x, y); x += c.measureText(ch).width + size * gap }
+function type(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
+  c.font = font(size)
+  for (const ch of text) { c.fillText(ch, x, y); x += c.measureText(ch).width - size * 0.02 }
 }
 
 interface Copy { id: string; name: string; years: string; tag: string; quote: string[]; side: string }
@@ -101,20 +100,20 @@ interface Copy { id: string; name: string; years: string; tag: string; quote: st
 /** Rótulos de un hallazgo: qué se dibuja, tamaño en metros y dónde (x, y, distancia). */
 function signs(t: Copy): { map: THREE.Texture; w: number; h: number; at: [number, number, number]; turn?: number; delay: number }[] {
   return [
-    { map: ink(1024, 256, (c) => { type(c, t.id, 8, 10, 112, 0.2); type(c, t.name, 12, 146, 50, 0.34) }), w: 3.2, h: 0.8, at: [-1.7, -1.45, 5.6], delay: 0.42 },
+    { map: ink(1024, 256, (c) => { type(c, t.id, 8, 10, 112); type(c, t.name, 12, 146, 50) }), w: 3.2, h: 0.8, at: [-1.7, -1.45, 5.6], delay: 0.42 },
     { map: ink(768, 512, (c) => {
-        type(c, t.tag, 10, 8, 56, 0.2)
+        type(c, t.tag, 10, 8, 56)
         c.lineWidth = 6
         c.beginPath(); c.moveTo(8, 92); c.lineTo(760, 92); c.lineTo(760, 500); c.lineTo(120, 500); c.lineTo(8, 388); c.closePath(); c.stroke()
-        t.quote.forEach((q, i) => type(c, q, 58, 150 + i * 88, 50, 0.2))
+        t.quote.forEach((q, i) => type(c, q, 58, 150 + i * 88, 50))
       }), w: 2.3, h: 1.53, at: [2.15, -1.05, 5.0], delay: 0.5 },
     { map: ink(1024, 1024, (c) => {                                 // recuadro de selección con cruz
         c.lineWidth = 7; c.strokeRect(40, 40, 944, 944)
         c.lineWidth = 3; c.beginPath(); c.moveTo(512, 400); c.lineTo(512, 624); c.moveTo(400, 512); c.lineTo(624, 512); c.stroke()
       }), w: 3.4, h: 3.4, at: [-0.5, 0.25, 6.3], delay: 0.3 },
-    { map: ink(512, 128, (c) => type(c, t.years, 6, 24, 72, 0.22)), w: 1.5, h: 0.375, at: [-1.45, 2.15, 6.2], delay: 0.36 },
-    { map: ink(512, 96, (c) => type(c, t.side, 6, 14, 64, 0.2)), w: 1.6, h: 0.3, at: [1.42, 0.3, 6.0], turn: -Math.PI / 2, delay: 0.46 },
-    { map: ink(640, 256, (c) => ['LEYENDO', `${t.side}.${t.id.slice(-3)}`, 'ENLACE 0.98'].forEach((q, i) => type(c, q, 6, 8 + i * 80, 52, 0.22))), w: 1.35, h: 0.54, at: [3.2, 1.55, 7.2], delay: 0.55 },
+    { map: ink(512, 128, (c) => type(c, t.years, 6, 24, 72)), w: 1.5, h: 0.375, at: [-1.45, 2.15, 6.2], delay: 0.36 },
+    { map: ink(512, 96, (c) => type(c, t.side, 6, 14, 64)), w: 1.6, h: 0.3, at: [1.42, 0.3, 6.0], turn: -Math.PI / 2, delay: 0.46 },
+    { map: ink(640, 256, (c) => ['LEYENDO', `${t.side}.${t.id.slice(-3)}`, 'ENLACE 0.98'].forEach((q, i) => type(c, q, 6, 8 + i * 80, 52))), w: 1.35, h: 0.54, at: [3.2, 1.55, 7.2], delay: 0.55 },
   ]
 }
 
@@ -133,9 +132,7 @@ export function createFind(n: number, atlas: THREE.Texture, at: THREE.Vector3, d
   group.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0)))
   const junk: { dispose(): void }[] = []
   const uTime = { value: 0 }
-  const main = new THREE.TextureLoader().load(`/ser/hallazgo-${n + 1}.webp`, warm)
-  main.colorSpace = THREE.NoColorSpace
-  main.anisotropy = 4
+  const main = loadTexture(`/ser/hallazgo-${n + 1}.webp`, warm)
   junk.push(main)
   const r = rng(301 + n * 57)
   const plane = new THREE.PlaneGeometry(1, 1), box = new THREE.BoxGeometry(1, 1, 1)
@@ -162,11 +159,11 @@ export function createFind(n: number, atlas: THREE.Texture, at: THREE.Vector3, d
   const DIST = 9.2, TALL = 7.4
   // el cubo elegido: primero es un cubo entre los demás y luego se abre en la imagen grande
   const full = new THREE.Vector4(0, 0, 1, 1)
-  const hero = card(box, main, full, { soft: 0, white: 0, color: 0.45, gain: 1.15, near: 3.2 })
+  const hero = card(box, main, full, { soft: 0, white: 0, color: 0, gain: 1.15, near: 3.2 })
   const heroMesh = hero.mesh
   const quick = [7, 19, 34, 52].map((k) => tile((k + n * 23) % 64, 16 / 9))
 
-  const cards = Array.from({ length: low ? 9 : 15 }, (_, i) => {
+  const cards = Array.from({ length: low ? 7 : 9 }, (_, i) => {
     const white = i % 4 === 0, wide = 0.75 + r() * 1.1, h = white ? 0.9 + r() * 1.5 : 0.7 + r() * 1.6
     const far = 3.4 + r() * 10, a = i * 2.399 + r() * 0.8, out = 0.36 + r() * 0.36
     const c = card(plane, atlas, tile(Math.floor(r() * 64), wide), {
@@ -275,8 +272,8 @@ export function createTags(spots: THREE.Vector4[]) {
       }
       c.lineWidth = 2
       c.beginPath(); c.moveTo(270, 160); c.lineTo(296, 160); c.stroke()
-      type(c, t, 304, 128, 30, 0.1)
-      type(c, `${(i * 137 + 208) % 997}.${(i * 53 + 11) % 97}`, 304, 172, 24, 0.12)
+      type(c, t, 304, 128, 30)
+      type(c, `${(i * 137 + 208) % 997}.${(i * 53 + 11) % 97}`, 304, 172, 24)
       c.restore()
     })
   })

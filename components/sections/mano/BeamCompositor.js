@@ -135,6 +135,32 @@ export default class BeamCompositor {
 		}
 	}
 
+	/** Compila en paralelo todo lo que dibuja `render`, cada cosa para su propio destino, sin congelar la página. */
+	async prepare(renderer, scene, camera) {
+		const jobs = [];
+		const compile = (target, what, view) => {
+			renderer.setRenderTarget(target);
+			jobs.push(renderer.compileAsync(what, view));
+		};
+		const toneMapping = renderer.toneMapping;
+		compile(this.depthRT, this.occluderScene, camera);
+		compile(this.beamRT, this.beamScene, camera);
+		renderer.toneMapping = THREE.NoToneMapping;
+		compile(this.sceneRT, scene, camera);
+		renderer.toneMapping = toneMapping;
+		for (const [target, material] of [
+			[this.bloomMips[0], this.bloomPrefilterMaterial],
+			[this.bloomMips[1], this.bloomDownsampleMaterial],
+			[this.bloomMips[0], this.bloomUpsampleMaterial],
+			[null, this.screenMaterial],
+		]) {
+			this.fsMesh.material = material;
+			compile(target, this.fsScene, this.postCamera);
+		}
+		renderer.setRenderTarget(null);
+		await Promise.all(jobs);
+	}
+
 	render(renderer, scene, camera) {
 		const uniforms = this.beam.material.uniforms;
 		uniforms.uSceneDepth.value = this.depthRT.depthTexture;

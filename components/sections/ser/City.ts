@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { COMMON } from './glsl'
+import { COMMON, GLASS } from './glsl'
 import { createVision, VISION_FOV } from './Vision'
 import { createFind, createTags } from './Finds'
 
@@ -25,7 +25,7 @@ uniform float uTime, uStretch;
 uniform vec3 uDir;           // hacia dónde vuela la cámara
 attribute vec3 iPos, iSize;
 attribute vec4 iRnd;
-varying vec3 vP, vN, vSize;
+varying vec3 vP, vN, vSize, vRay;
 varying vec4 vR;
 varying float vDepth, vStretch;
 ${COMMON}
@@ -41,6 +41,7 @@ void main() {
   }
   vP = p; vN = normal; vSize = iSize; vR = iRnd;
   vec4 w = vec4(c + p, 1.0);
+  vRay = w.xyz - cameraPosition;
   vStretch = uStretch * (0.3 + 1.7 * iRnd.x);
   w.xyz += uDir * sign(dot(position, uDir)) * vStretch;
   vec4 mv = viewMatrix * w;
@@ -51,56 +52,41 @@ void main() {
 const BLOCK_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform float uTime, uReveal, uFog, uQuiet;
-varying vec3 vP, vN, vSize;
+varying vec3 vP, vN, vSize, vRay;
 varying vec4 vR;
 varying float vDepth, vStretch;
 ${COMMON}
+${GLASS}
 void main() {
-  vec3 an = abs(vN);
-  vec2 q, hs;
-  if (an.x > 0.5) { q = vP.zy; hs = vSize.zy * 0.5; }
-  else if (an.y > 0.5) { q = vP.xz; hs = vSize.xz * 0.5; }
-  else { q = vP.xy; hs = vSize.xy * 0.5; }
-  float px = max(fwidth(q.x), fwidth(q.y));
+  vec3 an = abs(vN), hs = vSize * 0.5, wall;
+  vec2 q, h;
+  if (an.x > 0.5) { q = vP.zy; h = hs.zy; }
+  else if (an.y > 0.5) { q = vP.xz; h = hs.xz; }
+  else { q = vP.xy; h = hs.xy; }
+  float px = vDepth * 0.0016;
 
   // pocos bloques encendidos al principio; luego se va entendiendo el lugar
   float lit = smoothstep(vR.y, vR.y + 0.08, uReveal * 1.08);
-  float flick = 0.75 + 0.25 * sin(uTime * (0.6 + vR.x * 2.0) + vR.z * 30.0);
+  float pulse = 0.86 + 0.14 * sin(uTime * (0.5 + vR.x) + vR.z * 30.0);
+  float milk = step(0.86, vR.w), lamp = step(0.978, vR.w);
+  vec3 col = glass(vP, normalize(vRay), hs, vN, px, milk, vR.x, wall) * mix(1.0, 0.62 + 0.9 * lamp, milk);
 
-  // canto fino que atrapa la luz
-  vec2 e = hs - abs(q);
-  float ew = max(0.012, px * 1.1);
-  float edge = (1.0 - smoothstep(ew * 0.4, ew * 1.3, min(e.x, e.y))) * min(1.0, 0.018 / px + 0.25);
-  float light = 0.012 + 0.05 * an.z + 0.02 * max(0.0, vN.y);
-  float grad = 0.5 + 0.5 * (q.y / hs.y);
-  light += 0.03 * grad * step(0.5, vR.z);
-
-  // luces: ventanas y renglones de datos
-  vec2 grid = vR.z > 0.45 ? vec2(9.0, 13.0) : vec2(5.0, 22.0);
-  vec2 g = (q + hs) * grid;
-  vec2 cell = floor(g), f = fract(g);
-  float hsh = h21(cell + vR.xy * 91.0 + floor(uTime * 0.7 + vR.x * 5.0) * 0.37 * step(0.7, vR.w));
-  float on = step(1.0 - 0.34 * vR.x * vR.x - 0.02, hsh);
-  float shape = step(0.16, f.x) * step(f.x, 0.84) * step(0.3, f.y) * step(f.y, 0.72);
-  float gone = smoothstep(0.25, 0.9, px * grid.y);
-  float win = mix(on * shape, 0.10 * vR.x, gone) * (0.35 + 1.9 * fract(hsh * 57.0));
-
-  // unos pocos bloques son placas de luz
-  float plate = step(0.972, vR.w) * (0.45 + 0.55 * grad);
-
-  // algunos bloques muestran un recorte de imagen en vez de luces
-  vec3 pic = vec3(0.0);
-  float has = step(0.60, vR.w) * step(vR.w, 0.685) * step(0.5, an.z) * step(0.45, hs.x);
+  // algunos guardan una imagen dentro
+  float has = step(0.60, vR.w) * step(vR.w, 0.655) * step(0.5, an.z) * step(0.45, h.x);
   if (has > 0.5) {
     float n = floor(vR.z * 64.0);
-    vec2 at = (vec2(mod(n, 8.0), floor(n / 8.0)) + 0.5 + q / (hs * 2.0) * 0.94) / 8.0;
-    float l = pow(texture2D(uAtlas, at).r, 2.2);
-    pic = vec3(mix(l * 0.9, 0.55 + 0.5 * l, step(0.72, vR.x)));       // unos salen quemados, casi blancos
-    win = 0.0;
+    vec2 at = (vec2(mod(n, 8.0), floor(n / 8.0)) + 0.5 + q / (h * 2.0) * 0.94) / 8.0;
+    vec2 e = h - abs(q);
+    col += vec3(pow(texture2D(uAtlas, at).r, 2.2) * 0.62) * smoothstep(0.05, 0.10, min(e.x, e.y));
   }
+  // y unos pocos, tres renglones de datos: finos, quietos y solo de cerca
+  float data = step(0.45, vR.w) * step(vR.w, 0.56) * step(an.y, 0.5) * step(0.35, h.x);
+  vec2 g = (q / h * 0.5 + 0.5) * vec2(1.0, 9.0);
+  float row = floor(g.y), len = 0.25 + 0.5 * h11(row + vR.x * 50.0);
+  data *= step(2.0, row) * step(row, 5.0) * step(0.14, g.x) * step(g.x, 0.14 + len) * step(0.38, fract(g.y)) * step(fract(g.y), 0.56);
+  col += data * 0.30 * (1.0 - smoothstep(9.0, 17.0, vDepth));
 
-  vec3 col = pic * 0.85 + vec3(light) + vec3(0.9, 0.95, 1.0) * (edge * (0.05 + 0.55 * vR.x * vR.x) + win * 0.85 + plate * 0.9) * flick;
-  col *= 1.45 * uQuiet * lit / (1.0 + vStretch * 0.22);
+  col *= 1.7 * pulse * uQuiet * lit / (1.0 + vStretch * 0.22);
   col *= exp(-vDepth * uFog) * smoothstep(0.2, 1.3, vDepth);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -109,7 +95,7 @@ void main() {
 const CUBE_VERT = /* glsl */ `
 attribute vec4 iInfo;     // foto, retraso, -, -
 uniform vec3 uSize;       // tamaño real (el cubo principal cambia de proporción)
-varying vec3 vO, vON, vWN, vWV;
+varying vec3 vO, vON, vWN, vWV, vRay;
 varying vec4 vInfo;
 varying float vDepth;
 const float R = 0.07;
@@ -126,6 +112,7 @@ void main() {
   vec4 w = m * vec4(p, 1.0);
   vWN = mat3(m) * normal;
   vWV = cameraPosition - w.xyz;
+  vRay = transpose(mat3(m)) * -vWV;       // la mirada, vista desde el propio cubo
   vec4 mv = viewMatrix * w;
   vDepth = -mv.z;
   gl_Position = projectionMatrix * mv;
@@ -136,10 +123,11 @@ uniform sampler2D uAtlas, uVideo;
 uniform vec3 uSize;
 uniform vec2 uCover;       // recorte del video para que llene la cara sin deformarse
 uniform float uTime, uHero, uImages, uFog, uFlat, uVideoOn, uDim, uDirt;
-varying vec3 vO, vON, vWN, vWV;
+varying vec3 vO, vON, vWN, vWV, vRay;
 varying vec4 vInfo;
 varying float vDepth;
 ${COMMON}
+${GLASS}
 void main() {
   vec3 an = abs(vON);
   vec2 uv; float side;
@@ -153,10 +141,8 @@ void main() {
   vec3 r = reflect(-V, N);
   float soft = smoothstep(0.35, 0.95, r.y) * 0.35 + smoothstep(0.6, 0.98, abs(r.x)) * 0.25;
 
-  // la foto se forma por casillas, como datos que llegan
+  // se enciende al encajar
   float show = clamp(uImages * 1.9 - vInfo.y * 0.9, 0.0, 1.0);
-  float tile = step(h21(floor((uv + 0.5) * 14.0) + vInfo.x), show * 1.02);
-  float scan = tile * (1.0 - show) * 0.8;
 
   vec3 pic;
   if (uHero > 0.5 && side < 0.5) {
@@ -172,15 +158,25 @@ void main() {
     pic = -log(1.0 - min(pic, vec3(0.985))) / 1.35;
     pic *= uVideoOn;
   } else {
-    float n = mod(floor(vInfo.x + 0.5) + side * 7.0, ${(ATLAS * ATLAS).toFixed(1)});
-    vec2 at = (vec2(mod(n, ${ATLAS.toFixed(1)}), floor(n / ${ATLAS.toFixed(1)})) + 0.03 + (uv + 0.5) * 0.94) / ${ATLAS.toFixed(1)};
-    vec2 dx = dFdx(uv) * 0.94 / ${ATLAS.toFixed(1)}, dy = dFdy(uv) * 0.94 / ${ATLAS.toFixed(1)};
-    pic = pow(textureGrad(uAtlas, at, dx, dy).rgb, vec3(2.2)) * mix(0.30, 0.42, uHero);
+    pic = vec3(0.0);
   }
   float face = 1.0 - bevel;
-  vec3 glass = vec3(0.010) + vec3(0.9, 0.95, 1.0) * (soft * 0.10 + fres * 0.35 + bevel * (0.14 + soft * 0.7));
-  vec3 col = glass * (1.0 - uFlat) + (pic * tile + scan * vec3(0.5)) * mix(face, 1.0, uFlat);
-  col *= mix(exp(-vDepth * uFog) * smoothstep(0.15, 0.9, vDepth), 1.0, max(uFlat, uHero * uFlat));
+  // vidrio: por dentro se adivina una foto, borrosa como detrás de un bloque grueso
+  vec3 wall;
+  float milk = max(uHero, vInfo.z);
+  vec3 body = glass(vO, normalize(vRay), uSize * 0.5, normalize(vON), vDepth * 0.0016, milk, vInfo.y, wall);
+  vec2 wv = abs(wall.z) / uSize.z > 0.499 ? wall.xy / uSize.xy : abs(wall.x) / uSize.x > 0.499 ? wall.zy / uSize.zy : wall.xz / uSize.xz;
+  float n = floor(vInfo.x + 0.5);
+  float ghost = textureLod(uAtlas, (vec2(mod(n, ${ATLAS.toFixed(1)}), floor(n / ${ATLAS.toFixed(1)})) + 0.06 + clamp(wv + 0.5, 0.0, 1.0) * 0.88) / ${ATLAS.toFixed(1)}, 3.4).r;
+  ghost *= ghost;
+  body *= mix(1.0 + 2.2 * ghost, 0.72 + 0.95 * ghost, milk) * (1.0 + vInfo.w);
+  vec3 col = body * mix(0.12, 1.0, show) + vec3(0.95, 0.98, 1.0) * (soft * 0.05 + bevel * (0.05 + soft * 0.5));
+  // la cara del cubo principal es una pantalla dentro del vidrio
+  float screen = uHero * step(side, 0.5);
+  vec2 b = 0.5 * uSize.xy - abs(vO.xy);
+  screen *= mix(smoothstep(0.10, 0.13, min(b.x, b.y)), 1.0, uFlat);
+  col = mix(col, pic * mix(face, 1.0, uFlat) + bevel * soft * 0.2 * (1.0 - uFlat), screen);
+  col *= mix(exp(-vDepth * uFog) * 1.25 * smoothstep(0.15, 0.9, vDepth), 1.0, max(uFlat, uHero * uFlat));
   gl_FragColor = vec4(col * mix(uDim, 1.0, uHero), 1.0);
 }
 `
@@ -252,20 +248,22 @@ function room(arc: number) {
   return r + 6.6 * ss(arc, arcAt(15), arcAt(16.4))
 }
 
-function buildBlocks(low: boolean) {
+/** Coloca los bloques. Es mucho cálculo: lo hace a ratos para no congelar la página. */
+export async function buildBlocks(low: boolean) {
+  let turn = performance.now()
   const r = rng(29)
   const pos: number[] = [], size: number[] = [], rnd: number[] = []
   const tags: THREE.Vector4[] = []
   const put = (x: number, y: number, z: number, s: number) => {
     // piezas alargadas en un eje: rompe la cuadrícula sin dejar de encajar
-    const k = r(), long = 1 + r() * 1.3
+    const k = r(), long = 1 + r() * (s > 1.5 ? 0.35 : 1.3)       // las grandes no deben invadir el camino
     pos.push(x, y, z)
-    size.push(s * 0.955 * (k < 0.33 ? long : 1), s * 0.955 * (k >= 0.33 && k < 0.6 ? long : 1), s * 0.955 * (k >= 0.6 ? long : 1))
+    size.push(s * 0.93 * (k < 0.33 ? long : 1), s * 0.93 * (k >= 0.33 && k < 0.6 ? long : 1), s * 0.93 * (k >= 0.6 ? long : 1))
     rnd.push(r(), r(), r(), r())
   }
   const split = (x: number, y: number, z: number, s: number, near: number) => {
     // cerca del camino las piezas son más pequeñas; al fondo, bloques grandes
-    if (s > 0.5 && r() < (s > 1.5 ? (near < 2 ? 0.92 : 0.5) : low ? 0.03 : near < 1.6 ? 0.20 : 0.04)) {
+    if (s > 0.5 && r() < (s > 1.5 ? (near < 2 ? 0.62 : 0.22) : low ? 0.0 : near < 1.6 ? 0.06 : 0.0)) {
       const h = s / 2
       for (let i = 0; i < 8; i++) if (r() < 0.60) split(x + (i & 1 ? h : -h) / 2, y + (i & 2 ? h : -h) / 2, z + (i & 4 ? h : -h) / 2, h, near)
     } else put(x, y, z, s)
@@ -273,17 +271,19 @@ function buildBlocks(low: boolean) {
   const C = 2.2, DEEP = low ? 2.9 : 4.4
   const samples: { p: THREE.Vector3; r: number }[] = []
   for (let a = arcAt(2.2); a <= TOTAL; a += 1.1) samples.push({ p: at(a), r: room(a) })
-  const seen = new Set<string>()
-  samples.forEach(({ p, r: rad }, n) => {
+  const seen = new Set<number>()
+  for (const [n, { p, r: rad }] of samples.entries()) {
+    if (performance.now() - turn > 10) { await new Promise((r) => setTimeout(r)); turn = performance.now() }
     const m = Math.ceil((rad + DEEP) / C), cx = Math.round(p.x / C), cy = Math.round(p.y / C), cz = Math.round(p.z / C)
     for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) for (let k = -m; k <= m; k++) {
-      const key = `${cx + i},${cy + j},${cz + k}`
+      const key = (cx + i + 512) * 1048576 + (cy + j + 512) * 1024 + (cz + k + 512)
       if (seen.has(key)) continue
       const x = (cx + i) * C, y = (cy + j) * C, z = (cz + k) * C
       let gap = 1e9                                                   // distancia al borde del hueco
       for (let q = Math.max(0, n - 14); q < Math.min(samples.length, n + 15); q++) {
         const o = samples[q]
-        gap = Math.min(gap, Math.hypot(x - o.p.x, y - o.p.y, z - o.p.z) - o.r)
+        const ax = x - o.p.x, ay = y - o.p.y, az = z - o.p.z
+        gap = Math.min(gap, Math.sqrt(ax * ax + ay * ay + az * az) - o.r)
       }
       if (gap < 1.1 || gap > DEEP || z > -7) { if (gap < 1.1) seen.add(key); continue }
       seen.add(key)
@@ -291,12 +291,52 @@ function buildBlocks(low: boolean) {
       if (gap < 1.9 && r() < 0.05 && z > END_Z + 18) tags.push(new THREE.Vector4(x, y, z, 1.1 + r() * 0.9))
     }
     // piezas sueltas en el aire, siempre fuera del paso de la cámara
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       const a = r() * Math.PI * 2, d = rad * (0.72 + r() * 0.3)
       const s = 0.1 + r() * 0.3
       if (p.z < -9) put(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, p.z + r(), s)
     }
-  })
+  }
+  return { geometry: blockGeometry(pos, size, rnd), tags }
+}
+
+const FLOOR_VERT = /* glsl */ `
+varying vec2 vQ;
+void main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`
+const FLOOR_FRAG = /* glsl */ `
+uniform float uOn, uTime;
+varying vec2 vQ;
+${COMMON}
+void main() {
+  float n = gn(vec3(vQ * 0.32, uTime * 0.04)) * 0.5 + 0.5, m = gn(vec3(vQ * 1.7, 3.0)) * 0.5 + 0.5;
+  float l = (0.06 + 1.7 * n * n * m) * exp(-dot(vQ * vec2(0.10, 0.15), vQ * vec2(0.10, 0.15)) * 1.3);
+  gl_FragColor = vec4(vec3(0.95, 0.98, 1.0) * l * uOn, 1.0);
+}
+`
+
+/** Piezas del tablero: se parten como un plano de ciudad y dejan calles libres. */
+function buildBoard(low: boolean) {
+  const r = rng(41), pos: number[] = [], size: number[] = [], rnd: number[] = []
+  const cut = (x: number, y: number, w: number, h: number, n: number) => {
+    if (n > 0 && r() < (n > 2 ? 1 : 0.72)) {
+      const k = 0.36 + r() * 0.28
+      if (w > h) { cut(x - w * (1 - k) / 2, y, w * k, h, n - 1); cut(x + w * k / 2, y, w * (1 - k), h, n - 1) }
+      else { cut(x, y - h * (1 - k) / 2, w, h * k, n - 1); cut(x, y + h * k / 2, w, h * (1 - k), n - 1) }
+      return
+    }
+    if (r() < 0.16) return                                      // calle
+    const d = 0.25 + r() * r() * 1.1
+    pos.push(x, y, WALL_Z - 2.6 + d / 2)
+    size.push(w * 0.90, h * 0.90, d)
+    const lamp = r()                                            // casi todo ahumado; unas pocas piezas claras
+    rnd.push(r(), r(), 0.7 + r() * 0.3, lamp < 0.10 ? 0.87 : lamp < 0.22 ? 0.5 : 0.1)
+  }
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) cut((i - 3.5) * 3.7, (j - 2) * 3.1, 3.5, 2.9, low ? 3 : 5)
+  return blockGeometry(pos, size, rnd)
+}
+
+function blockGeometry(pos: number[], size: number[], rnd: number[]) {
   const g = new THREE.InstancedBufferGeometry()
   const box = new THREE.BoxGeometry(1, 1, 1)
   g.setIndex(box.index)
@@ -306,10 +346,12 @@ function buildBlocks(low: boolean) {
   g.setAttribute('iSize', new THREE.InstancedBufferAttribute(new Float32Array(size), 3))
   g.setAttribute('iRnd', new THREE.InstancedBufferAttribute(new Float32Array(rnd), 4))
   g.instanceCount = pos.length / 3
-  return { geometry: g, tags }
+  return g
 }
 
-export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: boolean, warm: (t: THREE.Texture) => void) {
+export type Blocks = Awaited<ReturnType<typeof buildBlocks>>
+
+export function createCity({ geometry: blocks, tags: spotsNear }: Blocks, atlas: THREE.Texture, video: THREE.Texture, low: boolean, warm: (t: THREE.Texture) => void) {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x000000)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 120)
@@ -320,7 +362,6 @@ export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: bool
 
   const vision = createVision(START, warm)
   scene.add(vision.mesh)
-  const { geometry: blocks, tags: spotsNear } = buildBlocks(low)
   const blockMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: BLOCK_FRAG, uniforms: shared })
   const city = new THREE.Mesh(blocks, blockMat)
   city.frustumCulled = false
@@ -335,20 +376,20 @@ export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: bool
   })
 
   // ── Muro de cubos con imágenes ──
-  const COLS = 3, ROWS = 3, GAP = CUBE * 1.12     // pocos: ocho y el que trae la mano
-  const spots: { x: number; y: number; z: number; from: THREE.Vector3; delay: number; turn: number }[] = []
+  const GAP = CUBE * 1.05
+  // x: vidrio claro · o: ahumado · #: encendido · *: el que trae la mano
+  const PLAN = ['xo.x#..xo', 'xxoxx.x.x', '.xx*o.xo.', '..#xx....']
+  const spots: { x: number; y: number; z: number; from: THREE.Vector3; delay: number; milk: number; glow: number }[] = []
   const r = rng(77)
-  for (let j = 0; j < ROWS; j++)
-    for (let i = 0; i < COLS; i++) {
-      const x = (i - (COLS - 1) / 2) * GAP, y = (j - (ROWS - 1) / 2) * GAP
-      if (!x && !y) continue                      // hueco del cubo principal
-      const a = Math.floor(r() * 4)
-      const from = new THREE.Vector3(a === 0 ? 1 : a === 1 ? -1 : 0, a === 2 ? 1 : a === 3 ? -1 : 0, 0.6 + r()).multiplyScalar(4 + r() * 8)
-      spots.push({ x, y, z: WALL_Z + (r() - 0.5) * 0.9, from, delay: r(), turn: r() < 0.3 ? (r() < 0.5 ? 1 : -1) : 0 })
-    }
+  PLAN.forEach((line, j) => [...line].forEach((kind, i) => {
+    if (kind === '.' || kind === '*') return
+    const a = Math.floor(r() * 4)
+    const from = new THREE.Vector3(a === 0 ? 1 : a === 1 ? -1 : 0, a === 2 ? 1 : a === 3 ? -1 : 0, 0.6 + r()).multiplyScalar(4 + r() * 8)
+    spots.push({ x: (i - 3) * GAP, y: (2 - j) * GAP, z: WALL_Z + (r() - 0.6) * 0.7, from, delay: r(), milk: kind === 'o' ? 0 : 1, glow: kind === '#' ? 1.4 : kind === 'o' ? 1.2 : r() * 0.35 })
+  }))
   const cubeGeo = new RoundedBoxGeometry(1, 1, 1, 3, 0.07)
   cubeGeo.setAttribute('iInfo', new THREE.InstancedBufferAttribute(
-    new Float32Array(spots.flatMap((s, i) => [(i * 13 + 5) % 64, s.delay, 0, 0])), 4))
+    new Float32Array(spots.flatMap((s, i) => [(i * 13 + 5) % 64, s.delay, s.milk, s.glow])), 4))
   const cubeUniforms = (hero: boolean) => ({
     ...shared,
     uSize: { value: new THREE.Vector3(CUBE, CUBE, CUBE) },
@@ -360,6 +401,17 @@ export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: bool
   const wall = new THREE.InstancedMesh(cubeGeo, wallMat, spots.length)
   wall.frustumCulled = false
   scene.add(wall)
+
+  // ── Tablero: el fondo sobre el que descansan los cubos, piezas bajas y calles de luz ──
+  const board = buildBoard(low)
+  const boardMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: BLOCK_FRAG, uniforms: { ...shared, uStretch: { value: 0 }, uReveal: { value: 1 }, uQuiet: { value: 0 } } })
+  const boardMesh = new THREE.Mesh(board, boardMat)
+  boardMesh.frustumCulled = false
+  const floorMat = new THREE.ShaderMaterial({ vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, uniforms: { uOn: boardMat.uniforms.uQuiet, uTime: shared.uTime } })
+  const floorGeo = new THREE.PlaneGeometry(34, 20)
+  const floor = new THREE.Mesh(floorGeo, floorMat)
+  floor.position.set(0, 0, WALL_Z - 2.6)
+  scene.add(boardMesh, floor)
 
   const heroGeo = new RoundedBoxGeometry(1, 1, 1, 3, 0.07)
   heroGeo.setAttribute('iInfo', new THREE.Float32BufferAttribute(new Float32Array(heroGeo.attributes.position.count * 4).fill(0).map((_, i) => (i % 4 === 0 ? 21 : 0)), 4))
@@ -413,15 +465,15 @@ export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: bool
       tags.uniforms.uAlpha.value = ss(q0, 0.30, 0.34) * (1 - ss(q0, 0.80, 0.83)) * (1 - busy)
       city.visible = q0 > 0.2 && q0 < 0.846
       wall.visible = hero.visible = q0 > 0.74
+      boardMesh.visible = floor.visible = q0 > 0.79 && come < 0.97
+      boardMat.uniforms.uQuiet.value = 0.9 * ss(q0, 0.79, 0.85) * (1 - 0.85 * ss(come, 0.1, 0.7))
 
-      // los cubos del muro llegan, encajan y algunos giran
+      // los cubos del muro llegan, encajan y flotan apenas
       const dock = ss(q0, 0.75, 0.848)
       spots.forEach((s, i) => {
         const k = 1 - Math.pow(1 - THREE.MathUtils.clamp(dock * 1.7 - s.delay * 0.7, 0, 1), 3)
-        const step = Math.floor(time * 0.22 + s.delay * 6)
-        const spin = s.turn * (step + ss(time * 0.22 + s.delay * 6 - step, 0.62, 1)) * (Math.PI / 2)
-        p.set(s.x + s.from.x * (1 - k), s.y + s.from.y * (1 - k), s.z + s.from.z * (1 - k) - come * 2.5)
-        q.setFromEuler(e.set((1 - k) * s.turn * 2, spin, 0))
+        p.set(s.x + s.from.x * (1 - k), s.y + s.from.y * (1 - k), s.z + s.from.z * (1 - k) + Math.sin(time * 0.5 + s.delay * 9) * 0.10)
+        q.setFromEuler(e.set((1 - k) * (s.delay - 0.5) * 3, (1 - k) * (s.delay - 0.5) * 4, 0))
         wall.setMatrixAt(i, m.compose(p, q, one))
       })
       wall.instanceMatrix.needsUpdate = true
@@ -460,7 +512,7 @@ export function createCity(atlas: THREE.Texture, video: THREE.Texture, low: bool
       finds.forEach((f) => f.dispose())
       vision.dispose()
       tags.dispose()
-      ;[blocks, blockMat, cubeGeo, wallMat, heroGeo, heroMat, wall].forEach((x) => x.dispose())
+      ;[blocks, blockMat, board, boardMat, floorGeo, floorMat, cubeGeo, wallMat, heroGeo, heroMat, wall].forEach((x) => x.dispose())
     },
   }
 }

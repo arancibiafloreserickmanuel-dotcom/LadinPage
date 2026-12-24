@@ -5,6 +5,7 @@
 // Basado en github.com/cullenwebber/three-volumetric-light.
 import { useEffect, useRef, useState } from 'react'
 import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
+import { stage } from '@/components/sections/ser/stage'
 
 const DESCRIPTION =
   'Desarrollador principal. Diseño y construyo software a medida, de la primera idea al despliegue. Mezclo código, diseño 3D e inteligencia artificial para que cada proyecto se vea distinto y funcione de verdad.'
@@ -12,6 +13,7 @@ const DESCRIPTION =
 export default function HandHero() {
   const ref = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
+  const [portrait, setPortrait] = useState(false)
   const trackRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const shadeRef = useRef<HTMLDivElement>(null)
@@ -23,22 +25,24 @@ export default function HandHero() {
     if (!host) return
     let dead = false
     let cleanup = () => {}
-    import('./createHandScene')
+    // hace fila detrás de la entrada: primero la mano, luego el retrato
+    stage.next(() => import('./createHandScene')
       .then(({ createHandScene }) =>
-        createHandScene(host, {
+        dead ? () => {} : createHandScene(host, {
           track: trackRef.current!,
           card: cardRef.current!,
           shade: shadeRef.current!,
           overlay: overlayRef.current!,
           cutRef,
         }),
-      )
+      ))
       .then((dispose) => {
         if (dead) return dispose()
         cleanup = dispose
         setReady(true)
       })
       .catch((e) => console.error('HandHero:', e))
+    stage.next(() => { if (!dead) setPortrait(true) })
     return () => {
       dead = true
       cleanup()
@@ -84,7 +88,7 @@ export default function HandHero() {
       >
         {/* sombra suave detrás de la cabeza para que el haz no se mezcle con los granos */}
         <div ref={shadeRef} aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 50% 46% at 50% 42%, rgba(1,2,4,0.94) 0%, rgba(1,2,4,0.86) 52%, rgba(1,2,4,0) 100%)' }} />
-        <ParticlePortrait3D onDark cutRef={cutRef} src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato del desarrollador hecho de arena" />
+        {portrait && <ParticlePortrait3D onDark cutRef={cutRef} src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato del desarrollador hecho de arena" />}
       </div>
 
       {/* Solo el borde inferior se apaga a negro, sin lavar la mano ni la cara */}

@@ -1,11 +1,20 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import NextPageBlock from '@/components/NextPageBlock'
 import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
 import HandHero from '@/components/sections/mano/HandHero'
 import AgentIntro from '@/components/sections/ser/AgentIntro'
+import { stage } from '@/components/sections/ser/stage'
 
 export default function NosotrosClient() {
+  // el retrato y el fondo líquido de abajo se preparan cuando la entrada ya está lista
+  const [later, setLater] = useState(0)
+  useEffect(() => {
+    let dead = false
+    for (const step of [1, 2]) stage.next(() => { if (!dead) setLater(step) })
+    return () => { dead = true }
+  }, [])
   return (
     <main style={{ background: '#f0f1fa' }}>
       <AgentIntro />
@@ -24,10 +33,10 @@ export default function NosotrosClient() {
           </p>
         </div>
         <div style={{ height: 'min(78vh, 760px)', minHeight: '420px' }}>
-          <ParticlePortrait3D src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato en partículas 3D del fundador" />
+          {later > 0 && <ParticlePortrait3D src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato en partículas 3D del fundador" />}
         </div>
       </section>
-      <NextPageBlock nextSlug="proyectos" nextName="Proyectos" href="/proyectos" />
+      {later > 1 && <NextPageBlock nextSlug="proyectos" nextName="Proyectos" href="/proyectos" />}
     </main>
   )
 }

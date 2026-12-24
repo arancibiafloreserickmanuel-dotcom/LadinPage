@@ -7,8 +7,15 @@ export interface MotionPreferences {
   lowPerformance: boolean
 }
 
+let known: boolean | undefined
+
+/** Se calcula una sola vez y solo cuando alguien lo pide: abrir WebGL para probarlo puede tardar más de un segundo. */
 function detectLowPerformance(): boolean {
   if (typeof window === 'undefined') return false
+  return (known ??= measure())
+}
+
+function measure(): boolean {
 
   const isMobile =
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -56,6 +63,3 @@ export function useMotionPreferences(): MotionPreferences {
 export const reduceMotion =
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-export const lowPerformance =
-  typeof window !== 'undefined' && detectLowPerformance()

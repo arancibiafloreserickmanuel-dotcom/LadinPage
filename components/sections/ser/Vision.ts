@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { COMMON } from './glsl'
+import { loadTexture } from './texture'
 
 /**
  * Lo primero que ve el ser: su taller. La imagen no es plana: está hecha de miles de cubos puestos a
@@ -75,9 +76,7 @@ void main() {
 `
 
 export function createVision(start: number, warm: (t: THREE.Texture) => void) {
-  const map = new THREE.TextureLoader().load('/ser/taller.webp', warm)
-  map.colorSpace = THREE.NoColorSpace
-  map.anisotropy = 4
+  const map = loadTexture('/ser/taller.webp', warm)
   const uniforms = {
     uTime: { value: 0 }, uBreak: { value: 0 }, uCover: { value: 1 }, uStretch: { value: 0 }, uStart: { value: start },
     uShow: { value: 0 }, uGain: { value: 0.95 }, uMap: { value: map },

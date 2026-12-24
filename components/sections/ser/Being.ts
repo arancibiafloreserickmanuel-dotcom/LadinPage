@@ -28,6 +28,7 @@ export interface BeingUniforms {
   uTime: { value: number }
   uEnergy: { value: number }
   uRes: { value: THREE.Vector2 }
+  uOne: { value: number }
 }
 
 const additive = {
@@ -83,6 +84,7 @@ function cubeSphere(n: number) {
 
 const SKIN_VERT = /* glsl */ `
 uniform float uTime, uSeed, uRadius, uEnergy;
+uniform int uOne;        // siempre 1: con él los bucles no se desenrollan y el shader se prepara mucho antes
 varying vec3 vN, vV, vDir;
 varying vec2 vUv;
 varying vec4 vInfo; // borde de pétalo, zona activa, zona rayada, distancia
@@ -110,10 +112,14 @@ void main() {
   const float E = 0.012;
   vec2 c, tmp;
   vWave = pulse(d, 1.0).y;
-  vec3 p0 = d * (skin(d, c) + vWave * 0.035);
-  vec3 da = normalize(d + a * E), db = normalize(d + b * E);
-  vec3 p1 = da * (skin(da, tmp) + vWave * 0.035), p2 = db * (skin(db, tmp) + vWave * 0.035);
-  vec3 n = normalize(cross(p1 - p0, p2 - p0));
+  vec3 p0, p1, p2;
+  for (int i = 0; i < 3 * uOne; i++) {                 // el punto y dos vecinos, para saber hacia dónde mira
+    vec3 e = i == 0 ? d : normalize(d + (i == 1 ? a : b) * E);
+    vec3 p = e * (skin(e, tmp) + vWave * 0.035);
+    if (i == 0) { p0 = p; c = tmp; } else if (i == 1) p1 = p; else p2 = p;
+  }
+  vec3 n = cross(p1 - p0, p2 - p0);
+  n = dot(n, n) > 0.0 ? normalize(n) : d;
   vec4 mv = modelViewMatrix * vec4(p0, 1.0);
   vN = normalMatrix * n;
   vV = -mv.xyz;
@@ -137,7 +143,7 @@ varying float vWave;
 ${COMMON}
 void main() {
   float ndv = abs(dot(normalize(vN), normalize(vV)));
-  float g1 = 1.0 - ndv;
+  float g1 = max(0.0, 1.0 - ndv);                      // pow de un negativo da un valor roto
   float rim = pow(g1, 3.6);
   float burn = pow(g1, 9.0);                           // canto quemado, como cristal a contraluz
   float glass = g1 * g1 * 0.006;
@@ -192,6 +198,7 @@ void main() {
 
 const RIBBON_VERT = /* glsl */ `
 uniform float uTime, uEnergy, uDark;
+uniform int uOne;
 uniform vec2 uRes;
 attribute vec2 aT;      // recorrido 0..1, lado -1/1
 attribute vec4 aSeed;   // semilla, semilla del padre (-1 = tronco), punto de salida, tipo (0 neurona, 1 rayo, 2 enlace)
@@ -213,9 +220,10 @@ vec3 path(float t) {
     return mix(a, b, t);
   }
   float k = cyc * 17.0;
-  if (aSeed.y < 0.0) return trunk(s + k, t, kind);
-  float ps = aSeed.y + k;
-  vec3 o = trunk(ps, aSeed.z, kind);
+  bool root = aSeed.y < 0.0;
+  float ps = root ? s + k : aSeed.y + k;
+  vec3 o = trunk(ps, root ? t : aSeed.z, kind);
+  if (root) return o;
   vec3 dir = normalize(dirOf(ps) + dirOf(s + k) * 0.95);
   float len = (kind > 0.5 ? 0.75 : 0.34) * (0.5 + h11(s + 9.0));
   vec3 wob = gn3(vec3(t * (kind > 0.5 ? 6.0 : 3.5), s, uTime * 0.3)) * 0.16 * t;
@@ -228,7 +236,8 @@ void main() {
   cyc = kind > 0.5 ? floor(clock) : 0.0;
   phase = fract(clock);
   float t = aT.x;
-  vec3 p = path(t), q = path(t + 0.02);
+  vec3 p, q;
+  for (int i = 0; i < 2 * uOne; i++) { vec3 v = path(t + float(i) * 0.02); if (i == 0) p = v; else q = v; }
   vec4 mv = modelViewMatrix * vec4(p, 1.0), mq = modelViewMatrix * vec4(q, 1.0);
   float depth = max(0.05, -mv.z);
   vec4 cp = projectionMatrix * mv, cq = projectionMatrix * mq;
@@ -276,22 +285,21 @@ void main() {
 }
 `
 
-/** Rayos negros: tapan la luz que tienen detrás y solo se les ve el filo plateado. */
-const DARK_FRAG = /* glsl */ `
+/**
+ * Neuronas y rayos (suman luz) y rayos negros (tapan la que tienen detrás; solo se les ve el filo).
+ * Un solo programa para los dos: prepararlo dos veces duplicaba la espera.
+ */
+const RIBBON_FRAG = /* glsl */ `
+uniform float uDark;
 varying float vT, vSide, vKind, vLight, vDepth;
 void main() {
   float e = 1.0 - abs(vSide), on = clamp(vLight * 3.2, 0.0, 1.0);
   float body = smoothstep(0.05, 0.42, e);
   float rim = smoothstep(0.0, 0.16, e) * (1.0 - smoothstep(0.2, 0.46, e));
-  gl_FragColor = vec4(vec3(0.93, 0.965, 1.0) * rim * on * (0.16 + 0.8 * vLight), body * on);
-}
-`
-
-const RIBBON_FRAG = /* glsl */ `
-varying float vT, vSide, vKind, vLight, vDepth;
-void main() {
-  float e = 1.0 - abs(vSide);
-  gl_FragColor = vec4(vec3(0.93, 0.965, 1.0) * vLight * smoothstep(0.0, 0.75, e), 1.0);
+  vec3 tint = vec3(0.93, 0.965, 1.0);
+  gl_FragColor = uDark > 0.5
+    ? vec4(tint * rim * on * (0.16 + 0.8 * vLight), body * on)
+    : vec4(tint * vLight * smoothstep(0.0, 0.75, e), 1.0);
 }
 `
 
@@ -335,6 +343,7 @@ function ribbons(low: boolean, dark = false) {
 
 const DATA_VERT = /* glsl */ `
 uniform float uTime, uEnergy;
+uniform int uOne;
 uniform vec2 uRes;
 attribute vec4 aData;  // corriente, fase, desvío, azar
 varying vec2 vQ;
@@ -362,7 +371,8 @@ vec3 flow(float u) {
 void main() {
   float sp = 0.045 + 0.07 * h11(floor(aData.x) + 1.0);
   float u = fract(aData.y + uTime * sp * (1.0 + uEnergy));
-  vec3 p = flow(u), q = flow(u + 0.012);
+  vec3 p, q;
+  for (int i = 0; i < 2 * uOne; i++) { vec3 v = flow(u + float(i) * 0.012); if (i == 0) p = v; else q = v; }
   vec4 mv = modelViewMatrix * vec4(p, 1.0), mq = modelViewMatrix * vec4(q, 1.0);
   float depth = max(0.05, -mv.z);
   vec4 cp = projectionMatrix * mv, cq = projectionMatrix * mq;
@@ -452,6 +462,7 @@ export function createBeing(low: boolean) {
     uTime: { value: 0 },
     uEnergy: { value: 0 },
     uRes: { value: new THREE.Vector2(1, 1) },
+    uOne: { value: 1 },
   }
   const group = new THREE.Group()
   const junk: { dispose(): void }[] = []
@@ -481,7 +492,7 @@ export function createBeing(low: boolean) {
   add(ribbons(low), RIBBON_VERT, RIBBON_FRAG, { uDark: { value: 0 } })
   add(swarm(low), DATA_VERT, DATA_FRAG)
   add(new THREE.PlaneGeometry(2, 2), CORE_VERT, CORE_FRAG)
-  add(ribbons(low, true), RIBBON_VERT, DARK_FRAG, { uDark: { value: 1 } }, {
+  add(ribbons(low, true), RIBBON_VERT, RIBBON_FRAG, { uDark: { value: 1 } }, {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   }).renderOrder = 9
 

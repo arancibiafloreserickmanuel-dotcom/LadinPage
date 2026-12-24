@@ -5,6 +5,7 @@ import BackgroundPlane from './BackgroundPlane'
 import BeamCompositor from './BeamCompositor'
 import LightGradient from './LightGradient'
 import { createPaperFace, PAPER_IN_PORTRAIT } from './PaperFace'
+import { stage } from '../ser/stage'
 
 const PORTRAIT = { w: 530, h: 570 }
 const step = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b)
@@ -89,6 +90,13 @@ export async function createHandScene(host, ui) {
   const probeCamera = new THREE.CubeCamera(0.1, 50, probeTarget)
   probeCamera.position.copy(arm.position)
 
+  // El papel entra ya en la escena para que sus shaders se preparen con el resto
+  const paper = await createPaperFace('/nosotros/origami.webp', '/nosotros/papel.bin')
+  paper.mesh.visible = false
+  scene.add(paper.mesh)
+  await compositor.prepare(renderer, scene, camera)
+  for (const key of ['uMap', 'uFrames', 'uFolds']) renderer.initTexture(paper.uniforms[key].value)
+
   // Luz rebotada: se captura una vez, con la escena ya dibujada.
   compositor.update(0)
   compositor.render(renderer, scene, camera)
@@ -101,9 +109,6 @@ export async function createHandScene(host, ui) {
   host.appendChild(renderer.domElement)
 
   // ── Al bajar: arena → foto origami → papel arrugado dentro del puño ──
-  const paper = await createPaperFace('/nosotros/origami.webp', '/nosotros/papel.bin')
-  paper.mesh.visible = false
-  scene.add(paper.mesh)
   const faceAt = new THREE.Vector3()
   const ray = new THREE.Raycaster()
   const ndc = new THREE.Vector2()
@@ -175,6 +180,7 @@ export async function createHandScene(host, ui) {
   let raf = 0
   const frame = () => {
     raf = requestAnimationFrame(frame)
+    if (stage.covered) return // la entrada todavía la tapa
     const delta = Math.min(clock.getDelta(), 0.05)
     elapsed += reduced ? 0 : delta
 

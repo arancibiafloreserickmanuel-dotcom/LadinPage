@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { createBeing } from './Being'
-import { createCity } from './City'
+import { buildBlocks, createCity } from './City'
+import { loadTexture } from './texture'
 
 const { clamp, damp, lerp, smoothstep: ss } = THREE.MathUtils
 
@@ -48,6 +49,8 @@ void main() {
   float in_ = smoothstep(0.0, 0.35, k);
   vec3 a = uHole > 2.4 ? vec3(0.0) : texture2D(uA, vUv).rgb;
   vec3 b = uHole <= 0.0 ? vec3(0.0) : texture2D(uB, vUv).rgb;
+  // un solo punto roto, al difuminarse el resplandor, dejaría la pantalla en negro
+  a = min(max(a, 0.0), 60.0); b = min(max(b, 0.0), 60.0);
   // filo plateado del rayo
   float rim = exp(-pow((k - 0.1) * 5.0, 2.0)) * (1.0 - smoothstep(0.5, 1.6, uHole)) * 0.8;
   gl_FragColor = vec4(a * (1.0 - in_) + b * in_ + rim * vec3(0.93, 0.965, 1.0), 1.0);
@@ -56,13 +59,17 @@ void main() {
 /** Revelado final: estela radial con la velocidad, tono y grano. */
 const FINAL = /* glsl */ `
 uniform sampler2D uT;
-uniform float uBlur, uTime, uClean, uHole, uAspect, uCrush, uChroma, uWarp, uSlip;
+uniform float uBlur, uTime, uClean, uHole, uAspect, uCrush, uChroma, uWarp, uSlip, uFlash;
+uniform vec4 uShake;       // desplazamiento, giro y empujón de la cámara al caer el rayo
 uniform vec2 uCenter;
 varying vec2 vUv;
 ${HOLE}
 void main() {
   vec2 d = vUv - 0.5;
   float n = hh(gl_FragCoord.xy + fract(uTime) * 61.0);
+  float cs = cos(uShake.z), sn = sin(uShake.z);
+  d.x *= uAspect; d = mat2(cs, -sn, sn, cs) * d; d.x /= uAspect;
+  d = d * (1.0 - uShake.w) + uShake.xy;
   // lente: curva los bordes sin salirse de la imagen
   float rr = dot(d, d);
   d *= (1.0 + uWarp * rr) / (1.0 + uWarp * 0.5);
@@ -84,9 +91,10 @@ void main() {
   c *= mix(1.0 - 1.1 * rr, 1.0, uClean);
   // el resplandor del núcleo no debe aclarar el hueco: tiene que verse negro
   if (uHole > 0.0 && uHole < 1.4) {
-    float in_ = smoothstep(-0.1, 0.35, bolt((vUv - 0.5) * vec2(uAspect, 1.0) - uCenter, uHole));
+    float in_ = smoothstep(-0.1, 0.35, bolt(d * vec2(uAspect, 1.0) - uCenter, uHole));
     c = mix(c, max(vec3(0.0), c - 0.10) * smoothstep(0.5, 1.3, uHole), in_ * (1.0 - smoothstep(0.6, 1.4, uHole)));
   }
+  c *= 1.0 + uFlash;
   c = max(vec3(0.0), c - uCrush);
   c = mix(c * smoothstep(-0.02, 0.22, max(c.r, c.b)), c, uClean);   // hunde los grises: el fondo queda negro
   c = 1.0 - exp(-c * 1.35);
@@ -100,10 +108,13 @@ export interface IntroHooks {
   /** progreso 0..1 del recorrido y >1 cuando ya terminó */
   progress(): number
   onFrame(p: number): void
+  /** todo el recorrido está preparado */
+  onReady(): void
 }
 
 export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opts: { low: boolean; still: boolean }) {
   const { low, still } = opts
+  let gone = false
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   renderer.autoClear = true
@@ -120,12 +131,11 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
   Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto', src: portrait ? '/ser/mano-movil.mp4' : '/ser/mano.mp4' })
   const videoTex = new THREE.VideoTexture(video)
   videoTex.colorSpace = THREE.NoColorSpace
-  // cada imagen se sube a la GPU al llegar, no a mitad del viaje
-  const warm = (t: THREE.Texture) => renderer.initTexture(t)
-  const atlas = new THREE.TextureLoader().load('/ser/atlas.webp', warm)
-  atlas.colorSpace = THREE.NoColorSpace
-  atlas.anisotropy = 4
-  const city = createCity(atlas, videoTex, low, warm)
+  // cada imagen se sube a la GPU en cuanto el ser ya se mueve, no a mitad del viaje
+  let live = () => {}
+  const moving = new Promise<void>((r) => { live = r })
+  const warm = (t: THREE.Texture) => { moving.then(() => { if (!gone) renderer.initTexture(t) }) }
+  const atlas = loadTexture('/ser/atlas.webp', warm)
 
   const target = (samples: number) => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples })
   const rtA = target(low ? 0 : 2), rtB = target(low ? 2 : 4), rtC = target(0)
@@ -137,10 +147,11 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
   })
   const final = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FINAL, depthTest: false, depthWrite: false,
-    uniforms: { uT: { value: rtC.texture }, uBlur: { value: 0 }, uTime: { value: 0 }, uClean: { value: 0 }, uCrush: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 }, uSlip: { value: 0 }, uHole: join.uniforms.uHole, uAspect: join.uniforms.uAspect, uCenter: join.uniforms.uCenter },
+    uniforms: { uT: { value: rtC.texture }, uBlur: { value: 0 }, uTime: { value: 0 }, uClean: { value: 0 }, uCrush: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 }, uSlip: { value: 0 }, uFlash: { value: 0 }, uShake: { value: new THREE.Vector4() }, uHole: join.uniforms.uHole, uAspect: join.uniforms.uAspect, uCenter: join.uniforms.uCenter },
   })
   const joinQuad = new FullScreenQuad(join), finalQuad = new FullScreenQuad(final)
 
+  let city: ReturnType<typeof createCity> | null = null, cityReady = false, settled = Infinity
   let width = 1, height = 1
   const resize = () => {
     width = host.clientWidth || 1
@@ -150,24 +161,62 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     const w = Math.round(width * scale), h = Math.round(height * scale)
     ;[rtA, rtB, rtC].forEach((t) => t.setSize(w, h))
     bloom.setSize(w, h)
-    beingCam.aspect = city.camera.aspect = width / height
+    beingCam.aspect = width / height
     beingCam.updateProjectionMatrix()
-    city.camera.updateProjectionMatrix()
+    if (city) {
+      city.camera.aspect = width / height
+      city.camera.updateProjectionMatrix()
+    }
     being.uniforms.uRes.value.set(w, h)
     join.uniforms.uAspect.value = width / height
   }
   resize()
   host.appendChild(renderer.domElement)
 
-  // ensayo de cada tramo antes de empezar: así ningún shader se prepara a mitad del scroll
-  if (!still) {
-    for (const q of [0.25, 0.5, 0.71, 0.9]) {
-      city.update(0, 0.016, q, clamp((q - 0.855) / 0.135, 0, 1), 16 / 9, { x: 0, y: 0 })
-      renderer.setRenderTarget(rtB)
-      renderer.render(city.scene, city.camera)
-    }
-    city.update(0, 60, 0, 0, 16 / 9, { x: 0, y: 0 })
+  // Los shaders se preparan en paralelo y sin congelar la página. Primero solo el ser, que es lo que se ve.
+  const prepare = (scene: THREE.Object3D, camera: THREE.Camera, into: THREE.WebGLRenderTarget | null) => {
+    renderer.setRenderTarget(into)
+    const done = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    return done
   }
+  const flat2d = new THREE.PlaneGeometry(2, 2).deleteAttribute('normal')   // igual que FullScreenQuad: mismo programa
+  const lens = new THREE.Mesh(flat2d, final), seam = new THREE.Mesh(flat2d, join)
+  const first = Promise.all([prepare(beingScene, beingCam, rtA), prepare(seam, beingCam, rtC), prepare(lens, beingCam, null)])
+
+  // El mundo de datos se arma mientras tanto; hasta que esté listo, dentro del rayo solo hay negro.
+  const pause = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms))
+  const buildCity = async () => {
+    await pause()
+    if (gone) return
+    const blocks = await buildBlocks(low)
+    if (gone) return blocks.geometry.dispose()
+    await document.fonts.ready                     // los rótulos se dibujan con la letra del sitio
+    if (gone) return blocks.geometry.dispose()
+    const c = city = createCity(blocks, atlas, videoTex, low, warm)
+    c.camera.aspect = width / height
+    c.camera.updateProjectionMatrix()
+    await first
+    await pause(500)                               // antes, que el ser empiece a moverse sin competencia
+    if (gone) return
+    await prepare(c.scene, c.camera, rtB)
+    // ensayo de cada tramo, uno por turno: así nada se prepara a mitad del scroll
+    for (const q of [0.25, 0.5, 0.71, 0.9]) {
+      await pause()
+      if (gone) return
+      c.update(0, 0.016, q, clamp((q - 0.855) / 0.135, 0, 1), 16 / 9, { x: 0, y: 0 })
+      renderer.setRenderTarget(rtB)
+      renderer.render(c.scene, c.camera)
+      renderer.setRenderTarget(null)
+    }
+    c.update(0, 60, 0, 0, 16 / 9, { x: 0, y: 0 })
+    cityReady = true
+    settled = performance.now() + 1500
+    hooks.onReady()
+  }
+  if (!still) buildCity().catch((e) => { console.error('AgentIntro:', e); hooks.onReady() })
+  await first
+  setTimeout(live, 400)
 
   const pointer = { x: 0, y: 0 }, soft = { x: 0, y: 0 }
   const onMove = (e: PointerEvent) => {
@@ -178,8 +227,10 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
 
   const center = new THREE.Vector3()
   let time = 12, p = hooks.progress(), last = performance.now(), raf = 0, slow = 0, seen = 0, energy = 0
-  const start = performance.now()
 
+  // El golpe: al cruzar este punto cae el rayo, en su propio tiempo y no al ritmo del scroll
+  const HIT = 0.098
+  let hitAt = -9, armed = true
   const draw = (dt: number) => {
     time += still ? 0 : dt
     const goal = hooks.progress()
@@ -195,7 +246,12 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     // 0.17–0.33 su taller, en cubos con profundidad · 0.33–0.85 busca por el mundo de datos (ver City)
     const come = clamp((q - 0.855) / 0.135, 0, 1)  // un cubo trae la mano
 
-    const holeR = hole <= 0 ? 0 : 0.012 + Math.pow(hole, 2.4) * 2.9
+    if (armed && p > HIT && p < 0.2) { hitAt = time; armed = false } else if (p < HIT - 0.03 || p > 0.3) armed = p < HIT
+    const since = time - hitAt
+    // sale en 70 ms, aguanta un instante y se recoge hasta donde vaya el scroll
+    const strike = since > 1.1 ? 0 : ss(since, 0, 0.07) * (1 - ss(since, 0.16, 0.95))
+    const jolt = since > 1.1 ? 0 : Math.exp(-since * 5.5) * (1 - ss(since, 0.8, 1.1))
+    const holeR = Math.max(hole <= 0 ? 0 : 0.012 + Math.pow(hole, 2.4) * 2.9, strike * 0.30)
     energy = damp(energy, clamp(dive * 1.1, 0, 1), 4, dt)
 
     renderer.setRenderTarget(null)
@@ -214,7 +270,10 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
       renderer.render(beingScene, beingCam)
     }
     let speed = 0, flat = 0, dirt = 0, busy = 0
-    if (holeR > 0) {
+    if (holeR > 0 && !(city && cityReady)) {
+      renderer.setRenderTarget(rtB)
+      renderer.clear()
+    } else if (holeR > 0 && city) {
       const ready = video.videoWidth > 0
       if (video.paused && q > 0.7) video.play().catch(() => {})
       ;({ speed, flat, dirt, busy } = city.update(time, dt, q, come, ready ? video.videoWidth / video.videoHeight : 16 / 9, soft))
@@ -226,14 +285,20 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     renderer.setRenderTarget(rtC)
     joinQuad.render(renderer)
     const inside = ss(holeR, 0.6, 1.6)             // 0 = el ser, 1 = el mundo de datos
-    bloom.strength = lerp(lerp(lerp(0.2, 0.26, inside), 0.13, busy), 0, flat)
+    bloom.strength = lerp(lerp(lerp(0.2, 0.18, inside), 0.12, busy), 0, flat)
     bloom.threshold = lerp(lerp(0.62, 1.0, inside), lerp(0.4, 0.85, busy), ss(q, 0.28, 0.36))
     if (flat < 1) bloom.render(renderer, rtC, rtC, dt, false)
     const f = final.uniforms, wake = inside * (1 - ss(q, 0.2, 0.29))
     f.uBlur.value = Math.max(wake * 0.13, Math.min(0.2, Math.max(0, speed - 4) * 0.0036) * inside * (1 - come))
-    f.uChroma.value = (0.016 * inside + 0.02 * wake + 0.018 * dirt) * (1 - flat)
+    f.uChroma.value = (0.016 * inside * (1 - 0.75 * ss(q, 0.8, 0.85)) + 0.02 * wake + 0.018 * dirt) * (1 - flat)
     f.uWarp.value = 0.30 * inside * (1 - ss(come, 0, 0.3))      // sin curvar el cubo: llega con los cantos rectos
-    f.uSlip.value = (0.35 * busy + 0.4 * dirt) * (1 - flat)
+    f.uSlip.value = (0.12 * busy + 0.3 * dirt) * (1 - flat)
+    // la pantalla recibe el golpe: empujón hacia dentro y sacudida que se apaga
+    const wob = (k: number, s: number) => Math.sin(since * k + s) * 0.62 + Math.sin(since * k * 1.73 + s * 2.1) * 0.38
+    f.uShake.value.set(wob(61, 0.4) * 0.040 * jolt, wob(73, 1.9) * 0.048 * jolt, wob(47, 0.9) * 0.028 * jolt, 0.09 * jolt)
+    f.uFlash.value = 0.7 * jolt
+    f.uChroma.value += 0.03 * jolt
+    f.uBlur.value = Math.max(f.uBlur.value, 0.10 * jolt)
     f.uCrush.value = lerp(0.085, 0.012, inside) * (1 - flat)
     final.uniforms.uTime.value = time
     final.uniforms.uClean.value = flat
@@ -250,7 +315,7 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     if (!still && hooks.progress() > 1.2 && p > 1.15) { hooks.onFrame(2); if (!video.paused) video.pause(); return }
     draw(Math.min(gap / 1000, 0.05))
     // si el equipo no llega, baja la resolución en vez de ir a tirones
-    if (gap < 250 && now > start + 2500) { slow += gap; seen++ }
+    if (gap < 250 && now > settled) { slow += gap; seen++ }
     if (seen === 50) {
       if (slow / seen > 23 && scale > 0.6) { scale = Math.max(0.6, scale * 0.85); resize() }
       slow = seen = 0
@@ -263,6 +328,7 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
   ro.observe(host)
 
   return () => {
+    gone = true
     cancelAnimationFrame(raf)
     ro.disconnect()
     window.removeEventListener('pointermove', onMove)
@@ -270,7 +336,8 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     video.removeAttribute('src')
     video.load()
     being.dispose()
-    city.dispose()
+    city?.dispose()
+    flat2d.dispose()
     ;[rtA, rtB, rtC, join, final, joinQuad, finalQuad, bloom, videoTex, atlas].forEach((x) => x.dispose())
     renderer.dispose()
     renderer.domElement.remove()
