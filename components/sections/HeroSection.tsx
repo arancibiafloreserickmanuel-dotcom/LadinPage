@@ -51,10 +51,10 @@ export default function HeroSection() {
         desktopDir={heroMedia.desktop.dir}
         mobileDir={heroMedia.mobile.dir}
         totalFrames={heroMedia.desktop.totalFrames}
-        // en celular, uno de cada tres cuadros y menos recorrido: se ve igual y baja la tercera parte
-        step={lowPerformance ? 3 : 1}
+        // en celular, uno de cada dos cuadros, fundidos entre sí: se ve continuo y descarga la mitad
+        step={lowPerformance ? 2 : 1}
         initialPreloadCount={30}
-        scrollHeight={reduceMotion ? '100vh' : lowPerformance ? '420vh' : '600vh'}
+        scrollHeight={reduceMotion ? '100vh' : lowPerformance ? '560vh' : '600vh'}
         onProgress={handleProgress}
       >
         {/* ── Animated beats ──────────────────────────────────────────── */}
