@@ -1,0 +1,78 @@
+.page { --side: max(16px, 5vw); max-width: 960px; margin: 0 auto; padding: 96px var(--side) 72px; }
+
+.header { padding: 12px 0 32px; }
+.header p { margin: 0 0 10px; font-size: 0.8rem; color: #6b6f7b; }
+.header h1 { margin: 0; font-weight: 400; font-size: clamp(2.75rem, 13vw, 5rem); line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
+
+.list { display: grid; gap: 14px; }
+
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.08;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #2b2e3a;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease;
+}
+.card:active { transform: scale(0.98); }
+.card img, .hero img { object-fit: cover; }
+.card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 8, 12, 0.92) 0%, rgba(8, 8, 12, 0.66) 26%, rgba(8, 8, 12, 0) 62%); }
+.name { position: absolute; z-index: 1; left: 20px; right: 76px; bottom: 18px; display: grid; gap: 6px; }
+.name b { font-weight: 400; font-size: 1.6rem; line-height: 1.1; letter-spacing: -0.03em; }
+.name small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.875rem; line-height: 1.4; color: rgba(255, 255, 255, 0.82); }
+.plus { position: absolute; z-index: 1; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(#000, #000) center / 14px 1.5px no-repeat, linear-gradient(#000, #000) center / 1.5px 14px no-repeat, #fff; }
+
+.end { display: grid; gap: 40px; margin-top: 40px; }
+.main, .light { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 8px 18px; border-radius: 87.5px; background: #000; color: #fff; font-size: 0.8rem; font-weight: 500; text-align: center; text-transform: uppercase; }
+.light { background: #fff; color: #000; }
+.next { aspect-ratio: 1.5; }
+.next .name { right: 20px; }
+
+/* ── detalle de un negocio ── */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f0f1fa;
+  animation: appear 0.3s ease;
+}
+@keyframes appear { from { background: rgba(240, 241, 250, 0); } }
+.hero { position: relative; width: 100%; aspect-ratio: 1.08; max-height: none; overflow: hidden; border-radius: 0 0 28px 28px; background: #2b2e3a; transform-origin: 0 0; }
+.info { max-width: 640px; margin: 0 auto; padding: 28px max(20px, 5vw) 32px; animation: rise 0.5s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.count { margin: 0 0 8px; font-size: 0.8rem; color: #6b6f7b; font-variant-numeric: tabular-nums; }
+.info h2 { margin: 0; font-weight: 400; font-size: clamp(2.25rem, 11vw, 3.5rem); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
+.text { margin: 18px 0 0; font-size: 1.0625rem; line-height: 1.55; color: #2b2e3a; }
+.info h3 { margin: 36px 0 6px; font-size: 0.8rem; font-weight: 400; color: #6b6f7b; }
+.info ul { list-style: none; margin: 0; padding: 0; }
+.info li { padding: 14px 0; border-bottom: 1px solid #d9dbe6; font-size: 1rem; line-height: 1.4; }
+.following { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 28px; padding: 16px 20px; border: 0; border-radius: 18px; background: #e4e6ef; color: #000; font-size: 1.1rem; text-align: left; cursor: pointer; }
+.following small { display: block; margin-bottom: 2px; font-size: 0.8rem; color: #6b6f7b; }
+
+/* precios y demo siempre a mano */
+.bar { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 640px; margin: 0 auto; padding: 24px max(16px, 5vw) max(16px, env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(240, 241, 250, 0), #f0f1fa 32%); }
+
+@media (min-width: 640px) {
+  .list { grid-template-columns: 1fr 1fr; }
+  .hero { width: min(100%, 640px); margin: 0 auto; }
+}
+/* celular acostado: foto a un lado, texto al otro */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero { position: fixed; left: 0; top: 0; width: 40%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .info, .bar { margin: 0 0 0 40%; max-width: none; }
+  .info { padding-top: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .info { animation: none; }
+  .card { transition: none; }
+}

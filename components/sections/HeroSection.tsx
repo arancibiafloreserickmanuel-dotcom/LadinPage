@@ -43,7 +43,7 @@ export default function HeroSection() {
     return () => { io.disconnect(); setSpaceScene(false) }
   }, [])
 
-  const isReduced = reduceMotion || lowPerformance
+  const isReduced = reduceMotion
 
   return (
     <section ref={sectionRef} aria-label="Hero">
@@ -51,8 +51,10 @@ export default function HeroSection() {
         desktopDir={heroMedia.desktop.dir}
         mobileDir={heroMedia.mobile.dir}
         totalFrames={heroMedia.desktop.totalFrames}
+        // en celular, uno de cada tres cuadros y menos recorrido: se ve igual y baja la tercera parte
+        step={lowPerformance ? 3 : 1}
         initialPreloadCount={30}
-        scrollHeight="600vh"
+        scrollHeight={reduceMotion ? '100vh' : lowPerformance ? '420vh' : '600vh'}
         onProgress={handleProgress}
       >
         {/* ── Animated beats ──────────────────────────────────────────── */}

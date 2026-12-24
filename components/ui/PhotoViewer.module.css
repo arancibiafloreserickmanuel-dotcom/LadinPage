@@ -1,0 +1,91 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: #07080c;
+  animation: appear 0.3s ease both;
+}
+@keyframes appear { from { opacity: 0; } }
+
+/* foto anterior, actual y siguiente, una al lado de la otra */
+.strip { position: absolute; inset: 0; will-change: transform; }
+.slide {
+  position: absolute;
+  inset: 76px 0 var(--foot, 150px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slide img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  will-change: transform;
+}
+
+.count {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 87.5px;
+  background: rgba(7, 8, 12, 0.72);
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  animation: appear 0.4s 0.15s ease both;
+}
+.foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 40px 20px max(20px, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(7, 8, 12, 0), rgba(7, 8, 12, 0.92) 34%);
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  animation: appear 0.4s 0.15s ease both;
+}
+.foot p { flex: 1; margin: 0 auto 0 0; max-width: 620px; font-size: 0.95rem; line-height: 1.5; }
+.zoom {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.zoomed .foot p { visibility: hidden; }
+.zoomed .foot { background: none; }
+
+@media (max-height: 520px) {
+  .slide { inset: 12px 0; }
+  .foot { padding-top: 24px; }
+  .foot p { font-size: 0.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shade, .count, .foot { animation: none; }
+}

@@ -19,8 +19,8 @@ export interface Project {
   poster?: string
   /** Videos adicionales (se muestran justo después de `video`, mismo comportamiento) */
   moreVideos?: string[]
-  /** Las imágenes son capturas de celular: se muestran dentro de un marco de celular */
-  phone?: boolean
+  /** Ancho y alto de las capturas: reserva su sitio antes de que carguen. Más altas que anchas = en celular se pasan de lado */
+  shape: [number, number]
   /** Texto junto a cada imagen (mismo orden que images); vacío = espacio reservado */
   texts?: string[]
 }
@@ -39,6 +39,7 @@ export const projects: Project[] = [
     poster: '/proyectos/batmon-crowd/anuncio-poster.jpg',
     services: ['Diseño de interfaz', 'Web app', 'Mapas y GPS', 'Video publicitario 3D'],
     design: 'Tema oscuro (o claro) con el logo y los colores del club, pensada para usarse con una mano desde el celular.',
+    shape: [600, 1370],
     images: ['inicio', 'running', 'ruta-mapa-48', 'baja2', 'ses3', 'club', 'eventos', 'evento'].map((n) => `/proyectos/batmon-crowd/app/${n}.webp`),
     texts: [
       'Inicio: saludo, plan semanal, calendario y el resumen de la semana de cada socio.',
@@ -64,6 +65,7 @@ export const projects: Project[] = [
     moreVideos: ['/proyectos/micelio/anuncio-dueno.mp4'],
     services: ['Diseño de interfaz', 'Web app instalable (PWA)', 'Pedidos, caja e inventario', 'Recetas y modo voz', 'Asistente con IA', 'Panel de administración'],
     design: 'Una libreta de café: papel, trazos de bolígrafo, resaltadores y notas pegadas, con hojas que se pasan al cambiar de pantalla. Está pensada para el personal que trabaja de pie y con prisa, sobre todo desde el celular, así que lo importante se ve grande y se toca fácil.',
+    shape: [1274, 816],
     images: ['/proyectos/micelio/01.webp','/proyectos/micelio/02.webp','/proyectos/micelio/03.webp','/proyectos/micelio/04.webp','/proyectos/micelio/05.webp','/proyectos/micelio/06.webp','/proyectos/micelio/07.webp','/proyectos/micelio/08.webp','/proyectos/micelio/09.webp','/proyectos/micelio/10.webp','/proyectos/micelio/11.webp','/proyectos/micelio/12.webp','/proyectos/micelio/13.webp'],
     texts: [
       'Resumen del dueño: lo que hay que atender hoy, cuánto se vendió y gastó, la plata por cobrar y las ventas de los últimos 7 días.',

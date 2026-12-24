@@ -116,6 +116,10 @@ b, strong { font-weight: 500; }
   filter:  blur(0px);
   opacity: 1;
 }
+/* sin mouse no hay "pasar por encima": el precio se ve siempre */
+@media (hover: none) {
+  .pricing-price { filter: none; opacity: 1; }
+}
 .pricing-price::after {
   content:    '';
   position:   absolute;

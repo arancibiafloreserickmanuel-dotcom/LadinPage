@@ -11,6 +11,8 @@ interface ScrollCanvasProps {
   scrollHeight: string
   /** Cuántos frames precargar de entrada (el resto se carga bajo demanda mientras se scrollea) */
   initialPreloadCount?: number
+  /** Usa uno de cada `step` cuadros */
+  step?: number
   onProgress?: (p: number) => void
   children?: React.ReactNode
 }
@@ -21,6 +23,7 @@ export default function ScrollCanvas({
   totalFrames,
   scrollHeight,
   initialPreloadCount = 30,
+  step = 1,
   onProgress,
   children,
 }: ScrollCanvasProps) {
@@ -31,12 +34,13 @@ export default function ScrollCanvas({
   const dirRef       = useRef(desktopDir)
   const onProgressRef = useRef(onProgress)
   const reducedRef   = useRef(false)
+  const drawn        = useRef('')
 
-  const { reduceMotion, lowPerformance } = useMotionPreferences()
+  const { reduceMotion } = useMotionPreferences()
 
   // Keep refs fresh without re-triggering rAF effect
   useEffect(() => { onProgressRef.current = onProgress }, [onProgress])
-  useEffect(() => { reducedRef.current = reduceMotion || lowPerformance }, [reduceMotion, lowPerformance])
+  useEffect(() => { reducedRef.current = reduceMotion }, [reduceMotion])
 
   // Mobile / desktop dir switch
   useEffect(() => {
@@ -69,8 +73,11 @@ export default function ScrollCanvas({
     if (!canvas) return
     const img = cache.current.get(idx)
     if (!img?.complete || !img.naturalWidth) return
+    const key = `${idx}|${canvas.width}x${canvas.height}`
+    if (key === drawn.current) return // ya está dibujado
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+    drawn.current = key
     const { width: cw, height: ch } = canvas
     const { naturalWidth: iw, naturalHeight: ih } = img
     const s  = Math.max(cw / iw, ch / ih)
@@ -91,8 +98,8 @@ export default function ScrollCanvas({
   // carga progresivamente durante el scroll (ver lookahead en el loop de rAF).
   const preload = useCallback(() => {
     const count = Math.min(initialPreloadCount, totalFrames)
-    for (let i = 1; i <= count; i++) ensureFrameLoaded(i)
-  }, [totalFrames, initialPreloadCount, ensureFrameLoaded])
+    for (let i = 1; i <= count; i += step) ensureFrameLoaded(i)
+  }, [totalFrames, initialPreloadCount, step, ensureFrameLoaded])
 
   // IntersectionObserver: start loading when section is 200px away
   useEffect(() => {
@@ -123,23 +130,27 @@ export default function ScrollCanvas({
     }
 
     const loop = () => {
+      const rect       = container.getBoundingClientRect()
+      // lejos de la pantalla no se hace nada
+      if (rect.top > window.innerHeight * 1.5 || rect.bottom < 0) { schedule(loop); return }
+
       if (reducedRef.current) {
         const midIdx = Math.ceil(totalFrames / 2)
         ensureFrameLoaded(midIdx)
         drawFrame(midIdx)
+        schedule(loop)
         return
       }
 
-      const rect       = container.getBoundingClientRect()
       const scrollable = container.offsetHeight - window.innerHeight
 
       if (scrollable > 0) {
         const p = Math.max(0, Math.min(1, -rect.top / scrollable))
         onProgressRef.current?.(p)
-        const idx = Math.max(1, Math.min(totalFrames, Math.round(p * (totalFrames - 1)) + 1))
+        const idx = Math.max(1, Math.min(totalFrames, Math.round((p * (totalFrames - 1)) / step) * step + 1))
         // Carga bajo demanda: el frame actual + una pequeña ventana adelante,
         // para que un scroll rápido no se encuentre con frames sin cargar.
-        for (let j = idx; j <= Math.min(totalFrames, idx + 8); j++) ensureFrameLoaded(j)
+        for (let j = idx; j <= Math.min(totalFrames, idx + 8 * step); j += step) ensureFrameLoaded(j)
         drawFrame(idx)
       }
 
@@ -151,7 +162,7 @@ export default function ScrollCanvas({
       cancelAnimationFrame(rafRef.current)
       if (timerId !== null) clearTimeout(timerId)
     }
-  }, [totalFrames, drawFrame, ensureFrameLoaded])
+  }, [totalFrames, step, drawFrame, ensureFrameLoaded])
 
   return (
     <div ref={containerRef} style={{ height: scrollHeight }} className="relative">

@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from 'react'
 import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
 import { stage } from '@/components/sections/ser/stage'
 
-const DESCRIPTION =
-  'Desarrollador principal. Diseño y construyo software a medida, de la primera idea al despliegue. Mezclo código, diseño 3D e inteligencia artificial para que cada proyecto se vea distinto y funcione de verdad.'
+const ROLE = 'Desarrollador principal.'
+const WHAT = 'Diseño y construyo software a medida, de la primera idea al despliegue.'
+const HOW = 'Mezclo código, diseño 3D e inteligencia artificial para que cada proyecto se vea distinto y funcione de verdad.'
 
 export default function HandHero() {
   const ref = useRef<HTMLDivElement>(null)
@@ -66,18 +67,24 @@ export default function HandHero() {
         ))}
 
         <h2
-          className="font-display top-[12%] right-0 left-0 text-center md:left-auto md:right-[5vw] md:top-[15%]"
+          className="font-display top-[11%] right-0 left-0 text-center md:left-auto md:right-[5vw] md:top-[15%]"
           style={{ position: 'absolute', margin: 0, fontWeight: 300, textTransform: 'uppercase', fontSize: 'clamp(1.1rem, 2.6vw, 2.8rem)', letterSpacing: '0.42em', marginRight: '-0.42em' }}
         >
           Desarrollador
         </h2>
 
         <p
-          className="left-[7vw] right-[7vw] bottom-[7%] md:left-auto md:right-[5vw] md:bottom-[20%] md:max-w-[320px]"
+          className="hidden md:block md:right-[5vw] md:bottom-[20%] md:max-w-[320px]"
           style={{ position: 'absolute', zIndex: 1, margin: 0, fontSize: '0.85rem', lineHeight: 1.6, textShadow: '0 1px 12px #000' }}
         >
-          {DESCRIPTION}
+          {ROLE} {WHAT} {HOW}
         </p>
+
+        {/* En celular el texto va abajo, grande y sobre su propio fondo oscuro */}
+        <div className="absolute inset-x-0 bottom-0 z-[1] px-5 pt-28 pb-10 md:hidden" style={{ background: 'linear-gradient(to bottom, rgba(1,2,4,0) 0%, rgba(1,2,4,0.82) 34%, #010204 62%)' }}>
+          <p className="font-display" style={{ margin: 0, fontSize: 'clamp(1.35rem, 6.2vw, 1.75rem)', lineHeight: 1.18, letterSpacing: '-0.03em', textWrap: 'balance' }}>{WHAT}</p>
+          <p style={{ margin: '14px 0 0', fontSize: '1rem', lineHeight: 1.5, color: 'rgba(255,255,255,0.78)' }}>{HOW}</p>
+        </div>
       </div>
 
       {/* El mismo retrato de abajo (mismo componente), sin tarjeta y en granos claros */}

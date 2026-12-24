@@ -20,19 +20,19 @@ export default function NosotrosClient() {
       <AgentIntro />
       <HandHero />
       <section
-        className="grid grid-cols-1 lg:grid-cols-2 items-center"
-        style={{ minHeight: '100vh', gap: '48px', padding: '16vh max(16px, 5vw) 10vh' }}
+        className="grid grid-cols-1 lg:grid-cols-2 items-center gap-10 px-[max(20px,5vw)] pt-[6vh] pb-[calc(22vh+32px)] lg:gap-12 lg:pt-[16vh] lg:pb-[10vh]"
+        style={{ minHeight: '100vh' }}
       >
         <div>
-          <p style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '-0.01em', margin: '0 0 28px' }}>Nosotros</p>
+          <p className="mb-5 lg:mb-7" style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '-0.01em' }}>Nosotros</p>
           <h1 className="font-display" style={{ fontWeight: 400, fontSize: 'clamp(2.5rem, 5vw, 5.5rem)', letterSpacing: '-0.04em', lineHeight: 1.05, maxWidth: '900px', margin: 0 }}>
             Creamos software que ayuda a los negocios a trabajar mejor.
           </h1>
-          <p style={{ marginTop: '40px', maxWidth: '520px', fontSize: 'clamp(1rem, 1.2vw, 1.25rem)', lineHeight: 1.7, color: '#6b6f7b' }}>
-            Somos un equipo pequeño. Aquí contaremos quiénes somos y cómo trabajamos.
+          <p className="mt-6 lg:mt-10" style={{ maxWidth: '520px', fontSize: 'clamp(1.0625rem, 1.2vw, 1.25rem)', lineHeight: 1.6, color: '#4a4d5a' }}>
+            Somos un equipo pequeño: hablas directo con quien diseña y programa tu sistema, de la primera idea a la entrega.
           </p>
         </div>
-        <div style={{ height: 'min(78vh, 760px)', minHeight: '420px' }}>
+        <div className="h-[min(60svh,520px)] min-h-[380px] lg:h-[min(78vh,760px)] lg:min-h-[420px]">
           {later > 0 && <ParticlePortrait3D src="/nosotros/retrato.webp" depthSrc="/nosotros/depth.png" alt="Retrato en partículas 3D del fundador" />}
         </div>
       </section>

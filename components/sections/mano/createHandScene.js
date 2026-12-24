@@ -147,7 +147,8 @@ export async function createHandScene(host, ui) {
 
   const applyScroll = () => {
     const p = progress
-    const leave = step(0.02, 0.16, p)          // se van las letras
+    // se van las letras; en celular se quedan más rato, que ahí se leen aparte de la cara
+    const leave = window.innerWidth < 768 ? step(0.26, 0.4, p) : step(0.02, 0.16, p)
     const turn = step(0.12, 0.34, p)           // arena → foto
     // se arruga mientras el puño se cierra (el apretón final va en la simulación)
     const crumple = THREE.MathUtils.clamp((p - 0.5) / 0.36, 0, 1)

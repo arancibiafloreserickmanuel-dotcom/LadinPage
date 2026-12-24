@@ -191,7 +191,7 @@ export default function Navbar() {
       {/* ── Marca — texto simple, pequeño, sin contenedor ─────────────────── */}
       <Link
         href="/"
-        className={canGoBack ? 'nav-brand-covered' : undefined}
+        className={`nav-brand ${canGoBack ? 'nav-brand-covered' : ''}`}
         style={{
           position: 'fixed', top: '22px', left: '24px', zIndex: 50,
           color: '#ffffff', mixBlendMode: 'difference',
@@ -207,14 +207,20 @@ export default function Navbar() {
           con la página y no con un contenedor intermedio. */}
       <style>{`
         :root { --nav-menu: 108px; --nav-talk: 128px; }
+        .nav-veil { display: none; position: fixed; inset: 0 0 auto; height: 84px; z-index: 49; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
         .nav-back { right: calc(16px + var(--nav-menu) + var(--nav-talk) + 80px); }
         @media (max-width: 639px) {
           :root { --nav-menu: 40px; --nav-talk: 112px; }
           .nav-back { left: 16px; right: auto; }
           .nav-label { display: none; }
+          /* se queda arriba: al bajar ya no se encima con los textos */
+          .nav-brand { position: absolute !important; left: 16px !important; }
           .nav-brand-covered { display: none; }
+          .nav-veil { display: block; }
         }
       `}</style>
+
+      {canGoBack && <div aria-hidden className="nav-veil" />}
 
       {canGoBack && (
         <BackButton

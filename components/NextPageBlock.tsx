@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import LiquidBackground from '@/components/ui/LiquidBackground'
+import { COMPACT } from '@/lib/compact'
 
 interface NextPageBlockProps {
   nextSlug: string
@@ -41,7 +43,8 @@ export default function NextPageBlock({
             startScrollY.current = window.scrollY
             scrollListenerActive = true
 
-            const SCROLL_NEEDED = window.innerHeight * 3.5
+            // con el dedo cuesta más: en celular alcanza con la mitad
+            const SCROLL_NEEDED = window.innerHeight * (window.matchMedia(COMPACT).matches ? 1.6 : 3.5)
 
             handleScroll = () => {
               if (startScrollY.current === null) return
@@ -163,7 +166,7 @@ export default function NextPageBlock({
           padding: '0 8vw',
           lineHeight: 1.1,
         }}>
-          {nextName}
+          <Link href={href ?? `${basePath}/${nextSlug}`} style={{ color: 'inherit', textDecoration: 'none', pointerEvents: 'auto' }}>{nextName}</Link>
         </h2>
 
         {/* Barra de progreso — más visible */}
@@ -218,7 +221,8 @@ export default function NextPageBlock({
             letterSpacing: '-0.02em',
             textTransform: 'uppercase',
           }}>
-            Scroll para continuar
+            <span className="next-far">Scroll para continuar</span>
+            <span className="next-near">Toca o sigue bajando</span>
           </p>
           {/* Flecha que rebota para indicar scroll */}
           <div style={{
@@ -236,14 +240,20 @@ export default function NextPageBlock({
           SCROLL_NEEDED (window.innerHeight * 3.5 ≈ 350vh) o el usuario
           llega al final físico del documento antes de que la barra
           complete. Si SCROLL_NEEDED cambia, ajustar esta altura también. */}
-      <div style={{
-        height: '400vh',
+      <div className="next-room" style={{
         background: '#000000',
         pointerEvents: 'none',
       }} />
 
       {/* Animaciones CSS */}
       <style>{`
+        .next-room { height: 400vh; }
+        .next-near { display: none; }
+        @media ${COMPACT} {
+          .next-room { height: 200vh; }
+          .next-far { display: none; }
+          .next-near { display: inline; }
+        }
         @keyframes shimmer {
           0%, 100% { transform: translateX(-100%); }
           50% { transform: translateX(100%); }

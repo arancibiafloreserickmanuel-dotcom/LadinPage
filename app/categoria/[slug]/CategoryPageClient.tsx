@@ -11,6 +11,8 @@ import PrimaryButton from '@/components/ui/PrimaryButton'
 import NextPageBlock from '@/components/NextPageBlock'
 import { useMotionPreferences } from '@/lib/motion'
 import { getLenis } from '@/lib/lenis'
+import { useCompact } from '@/lib/compact'
+import CategoryList from './CategoryList'
 
 interface Props {
   category: Category | null
@@ -23,10 +25,6 @@ function getNextCategory(currentSlug: string): Category | null {
   const idx = categories.findIndex(c => c.id === currentSlug)
   if (idx === -1 || idx >= categories.length - 1) return null
   return categories[idx + 1]
-}
-
-function getNextCategorySlug(currentSlug: string): string | null {
-  return getNextCategory(currentSlug)?.id ?? null
 }
 
 function splitIntoLines(text: string): string[] {
@@ -126,7 +124,8 @@ function ReadingDescription({ text }: { text: string }) {
 export default function CategoryPageClient({ category, slug }: Props) {
   const router = useRouter()
   const { reduceMotion, lowPerformance } = useMotionPreferences()
-  const isReduced = reduceMotion || lowPerformance
+  // en celular, y en equipos lentos, los negocios van hacia abajo (CategoryList)
+  const isReduced = useCompact() !== false || reduceMotion || lowPerformance
 
   // ── Refs ────────────────────────────────────────────────────────────────
   const hContainerRef       = useRef<HTMLDivElement>(null)   // horizontal scroll wrapper
@@ -368,26 +367,6 @@ export default function CategoryPageClient({ category, slug }: Props) {
     return () => { w.__closeBusinessDetail = undefined }
   }, [showDetailInfo, handleInstantCloseDetail])
 
-  // ── Reduce-motion: entrance for vertical list ───────────────────────────
-  const verticalCardRefs = useRef<(HTMLDivElement | null)[]>([])
-  const verticalCanInteractRef = useRef(false)
-
-  useEffect(() => {
-    if (!isReduced) return
-    registerGSAPPlugins()
-    const cards = verticalCardRefs.current.filter((c): c is HTMLDivElement => Boolean(c))
-    if (!cards.length) return
-    gsap.fromTo(cards,
-      { opacity: 0, y: 40 },
-      {
-        opacity: 1, y: 0,
-        duration: 0.5, stagger: 0.06, delay: 0.15,
-        onComplete: () => { verticalCanInteractRef.current = true },
-      }
-    )
-    return () => gsap.killTweensOf(cards)
-  }, [isReduced])
-
   // ─────────────────────────────────────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────
@@ -418,61 +397,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
         )}
       </div>
 
-      {/* ── REDUCE MOTION: vertical list ─────────────────────────────────── */}
-      {isReduced && (
-        <div style={{ paddingTop: '80px', paddingBottom: '120px' }}>
-          {/* Category header */}
-          <div style={{ textAlign: 'center', padding: '4vh 24px 6vh' }}>
-            <h1
-              className="font-display"
-              style={{ fontWeight: 400, fontSize: 'clamp(2rem, 6vw, 5rem)', color: '#000000', lineHeight: 1.1 }}
-            >
-              {category.name}
-            </h1>
-            <p style={{ color: '#6b6f7b', marginTop: '0.75rem', fontSize: '0.9rem' }}>
-              {businesses.length} soluciones disponibles
-            </p>
-          </div>
-
-          {/* Business cards — vertical */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-[900px] mx-auto px-6">
-            {businesses.map((biz, i) => (
-              <div
-                key={biz.name}
-                ref={(el) => { verticalCardRefs.current[i] = el }}
-                style={{
-                  position:     'relative',
-                  overflow:     'hidden',
-                  borderRadius: '18px',
-                  border:       '1px solid #e4e6ef',
-                  height:       '300px',
-                }}
-              >
-                {biz.image && (
-                  <Image src={biz.image} alt={biz.name} fill className="object-cover"
-                    sizes="(max-width:639px) 100vw, 420px" />
-                )}
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,10,15,0.9) 0%, rgba(10,10,15,0.2) 60%, transparent 100%)' }} />
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '1.25rem' }}>
-                  <p className="font-display" style={{ fontWeight: 500, fontSize: '1.1rem', color: '#ffffff' }}>{biz.name}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Next category link */}
-          {getNextCategorySlug(slug) && (
-            <div style={{ textAlign: 'center', marginTop: '4rem' }}>
-              <PrimaryButton
-                variant="outline"
-                onClick={() => router.push(`/categoria/${getNextCategorySlug(slug)!}`)}
-              >
-                Siguiente categoría →
-              </PrimaryButton>
-            </div>
-          )}
-        </div>
-      )}
+      {isReduced && <CategoryList category={category} next={nextCategory} />}
 
       {/* ── HORIZONTAL SCROLL ────────────────────────────────────────────── */}
       {!isReduced && (
@@ -660,7 +585,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
       )}
 
       {/* ── Anchor a pricing de esta categoría (F5) ─────────────────────── */}
-      <div style={{ textAlign: 'center', padding: '10vh 8vw 8vh' }}>
+      {!isReduced && <div style={{ textAlign: 'center', padding: '10vh 8vw 8vh' }}>
         <Link
           id="pricing"
           href={`/pricing/${slug}`}
@@ -675,7 +600,7 @@ export default function CategoryPageClient({ category, slug }: Props) {
         >
           {pricingCopy.viewPricingPrefix} {category.name} →
         </Link>
-      </div>
+      </div>}
 
       {/* ── Transición a la siguiente categoría (o a precios si es la última) ── */}
       {!isReduced && (

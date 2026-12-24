@@ -342,7 +342,7 @@ export default function ParticlePortrait3D({ src, depthSrc, alt, onDark = false,
       {/* Marcas tipo HUD */}
       {!onDark && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', color: 'rgba(0,0,0,0.55)', fontSize: '0.6rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
         <span style={{ position: 'absolute', left: '14%', top: '13%', width: '46%', height: '7px', borderLeft: '1px solid currentColor', borderRight: '1px solid currentColor', backgroundImage: 'repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10%)', opacity: 0.8 }} />
-        <span style={{ position: 'absolute', left: '16px', bottom: '14px' }}>Mueve el cursor</span>
+        <span style={{ position: 'absolute', left: '16px', bottom: '14px' }}><span className="[@media(hover:none)]:hidden">Mueve el cursor</span><span className="hidden [@media(hover:none)]:inline">Pasa el dedo</span></span>
       </div>}
     </div>
   )
