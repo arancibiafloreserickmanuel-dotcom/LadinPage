@@ -3,19 +3,16 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { navbarCopy, brandName } from '@/content/copy'
-import GoeyButton from '@/components/ui/GoeyButton'
+import { navbarCopy, brandName, contactPlaceholders } from '@/content/copy'
+import BackButton from '@/components/ui/BackButton'
+import { categories } from '@/content/categories'
 import { playSfx } from '@/lib/sfx'
-
-const PILL_W = 128 // ancho visible fijo del botón Hablemos / Cerrar
 
 export default function Navbar() {
   const router   = useRouter()
   const pathname = usePathname()
   const [soundOn,  setSoundOn]  = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-
-  const isRoot = pathname === '/'
 
   // Extract slug when on /categoria/[slug] so Atrás pushes /?from=slug
   const categorySlug = pathname.startsWith('/categoria/')
@@ -29,6 +26,9 @@ export default function Navbar() {
 
   // Detalle de un proyecto (/proyectos/[id]): al volver suena el mismo "cerrar proyecto"
   const inProject = pathname.startsWith('/proyectos/')
+
+  // «Atrás» sale como cuarto botón dentro de un proyecto, un área o su plan
+  const canGoBack = inProject || !!categorySlug || !!pricingSlug
 
   const handleBack = useCallback(() => {
     // Si hay un detalle de negocio abierto: solo fade simple, sin zoom de imagen.
@@ -45,14 +45,16 @@ export default function Navbar() {
       return
     }
 
-    if (pricingSlug) {
+    if (pricingSlug && categories.some((c) => c.id === pricingSlug)) {
       router.push(`/categoria/${pricingSlug}`, { scroll: false })
       return
     }
 
     if (!categorySlug) {
       if (inProject) playSfx('project-close', { gap: 400 })
-      router.back()
+      // si se abrió el enlace directo no hay a dónde volver: a la sala de proyectos
+      if (window.history.length > 1) router.back()
+      else router.push('/proyectos')
       return
     }
 
@@ -189,6 +191,7 @@ export default function Navbar() {
       {/* ── Marca — texto simple, pequeño, sin contenedor ─────────────────── */}
       <Link
         href="/"
+        className={canGoBack ? 'nav-brand-covered' : undefined}
         style={{
           position: 'fixed', top: '22px', left: '24px', zIndex: 50,
           color: '#ffffff', mixBlendMode: 'difference',
@@ -199,15 +202,35 @@ export default function Navbar() {
         {brandName}
       </Link>
 
-      {/* ── Controles — sonido + Hablemos ─────────────────────────────────── */}
+      {/* ── Controles: (Atrás) · sonido · Hablemos · Menú ─────────────────── */}
       {/* Cada control es fixed por separado: así el efecto Goey (mix-blend) mezcla
           con la página y no con un contenedor intermedio. */}
+      <style>{`
+        :root { --nav-menu: 108px; --nav-talk: 128px; }
+        .nav-back { right: calc(16px + var(--nav-menu) + var(--nav-talk) + 80px); }
+        @media (max-width: 639px) {
+          :root { --nav-menu: 40px; --nav-talk: 112px; }
+          .nav-back { left: 16px; right: auto; }
+          .nav-label { display: none; }
+          .nav-brand-covered { display: none; }
+        }
+      `}</style>
+
+      {canGoBack && (
+        <BackButton
+          onClick={() => { closeMenu(); handleBack() }}
+          ownSound={!!categorySlug || inProject}
+          className="nav-back"
+          style={{ position: 'fixed', top: '16px', zIndex: 53, boxShadow: shadow }}
+        />
+      )}
+
       <button
         onClick={toggleSound}
         aria-pressed={soundOn}
         aria-label={soundOn ? 'Desactivar sonido' : 'Activar sonido'}
         title={soundOn ? 'Desactivar sonido' : 'Activar sonido'}
-        style={{ ...circleBtn, position: 'fixed', top: '16px', right: `${16 + PILL_W + 8}px`, zIndex: 52 }}
+        style={{ ...circleBtn, position: 'fixed', top: '16px', right: 'calc(16px + var(--nav-menu) + var(--nav-talk) + 16px)', zIndex: 53 }}
         onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.7' }}
         onMouseLeave={(e) => { e.currentTarget.style.opacity = '1' }}
       >
@@ -220,31 +243,34 @@ export default function Navbar() {
         )}
       </button>
 
-      {menuOpen ? (
-        <button
-          onClick={() => setMenuOpen(false)}
-          aria-expanded
-          aria-label="Cerrar menú"
-          style={{ ...pillBtn, position: 'fixed', top: '16px', right: '16px', zIndex: 52, width: `${PILL_W}px`, justifyContent: 'center' }}
-          onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.8' }}
-          onMouseLeave={(e) => { e.currentTarget.style.opacity = '1' }}
-        >
-          Cerrar
-          <span aria-hidden style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'currentColor' }} />
-        </button>
-      ) : (
-        <GoeyButton
-          onClick={() => setMenuOpen(true)}
-          aria-expanded={false}
-          aria-label="Abrir menú"
-          size="sm"
-          style={{ width: `calc(${PILL_W}px + 2 * var(--i))`, height: 'calc(40px + 2 * var(--i))' }}
-          wrapperStyle={{ position: 'fixed', top: '16px', right: '16px', zIndex: 52 }}
-        >
-          {navbarCopy.menu}
-          <span aria-hidden style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'currentColor' }} />
-        </GoeyButton>
-      )}
+      {/* Hablemos: directo al WhatsApp. Sin efectos de mezcla, para que se lea también en páginas oscuras */}
+      <a
+        href={contactPlaceholders.whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ ...pillBtn, position: 'fixed', top: '16px', right: 'calc(16px + var(--nav-menu) + 8px)', zIndex: 53, width: 'var(--nav-talk)', padding: 0, justifyContent: 'center', background: '#2b2e3a', color: '#ffffff', textDecoration: 'none' }}
+        onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.8' }}
+        onMouseLeave={(e) => { e.currentTarget.style.opacity = '1' }}
+      >
+        {navbarCopy.talk}
+        <span aria-hidden style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'currentColor' }} />
+      </a>
+
+      <button
+        onClick={() => setMenuOpen((open) => !open)}
+        aria-expanded={menuOpen}
+        aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+        style={{ ...pillBtn, position: 'fixed', top: '16px', right: '16px', zIndex: 53, width: 'var(--nav-menu)', padding: 0, justifyContent: 'center', gap: '8px' }}
+        onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.7' }}
+        onMouseLeave={(e) => { e.currentTarget.style.opacity = '1' }}
+      >
+        <span className="nav-label">{menuOpen ? 'Cerrar' : navbarCopy.menu}</span>
+        <span aria-hidden style={{ display: 'inline-flex', gap: '3px' }}>
+          {[0, 1].slice(0, menuOpen ? 1 : 2).map((i) => (
+            <span key={i} style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'currentColor' }} />
+          ))}
+        </span>
+      </button>
 
       {/* ── Panel desplegable ─────────────────────────────────────────────── */}
       {menuOpen && (
@@ -259,13 +285,9 @@ export default function Navbar() {
               padding: '24px', display: 'grid', gap: '4px',
             }}
           >
-            {!isRoot && (
-              <PanelLink own={!!categorySlug || inProject} onClick={() => { closeMenu(); handleBack() }}>{navbarCopy.back}</PanelLink>
-            )}
             <PanelLink onClick={() => { closeMenu(); handleCategorias() }}>{navbarCopy.categorias}</PanelLink>
             <PanelLink href="/nosotros" active={pathname === '/nosotros'} onClick={closeMenu}>Nosotros</PanelLink>
             <PanelLink href="/proyectos" active={pathname.startsWith('/proyectos')} onClick={closeMenu}>Proyectos</PanelLink>
-            <PanelLink href="/contacto" active={pathname === '/contacto'} onClick={closeMenu}>{'Contáctanos'}</PanelLink>
             <PanelLink href="/pricing" active={pathname.startsWith('/pricing')} onClick={closeMenu}>{navbarCopy.precios}</PanelLink>
           </div>
         </>
@@ -277,7 +299,7 @@ export default function Navbar() {
 // ── PanelLink ─────────────────────────────────────────────────────────────────
 // Fila grande en mayúsculas del panel; punto negro a la derecha en la página actual.
 
-function PanelLink({ children, href, onClick, active, own }: { children: React.ReactNode; href?: string; onClick?: () => void; active?: boolean; own?: boolean }) {
+function PanelLink({ children, href, onClick, active }: { children: React.ReactNode; href?: string; onClick?: () => void; active?: boolean }) {
   const style: React.CSSProperties = {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
     width: '100%', padding: '8px 0', background: 'none', border: 'none', cursor: 'pointer',
@@ -291,5 +313,5 @@ function PanelLink({ children, href, onClick, active, own }: { children: React.R
   if (href) {
     return <Link href={href} onClick={onClick} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</Link>
   }
-  return <button onClick={onClick} data-sfx={own ? 'own' : undefined} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</button>
+  return <button onClick={onClick} style={style} onMouseEnter={enter} onMouseLeave={leave}>{children}{dot}</button>
 }

@@ -21,22 +21,27 @@ const rng = (seed: number) => () => {
 }
 
 const BLOCK_VERT = /* glsl */ `
-uniform float uTime, uStretch;
+uniform float uTime, uStretch, uBevel;
 uniform vec3 uDir;           // hacia dónde vuela la cámara
 attribute vec3 iPos, iSize;
 attribute vec4 iRnd;
-varying vec3 vP, vN, vSize, vRay;
+centroid varying vec3 vP, vN;   // en cantos muy finos no debe leer fuera del triángulo
+varying vec3 vSize, vRay;
 varying vec4 vR;
 varying float vDepth, vStretch;
 ${COMMON}
 void main() {
-  vec3 p = position * iSize;
+  // cada vértice pertenece a una cara y se recoge hacia dentro: el hueco entre caras es el bisel
+  // a lo lejos se ensancha: nunca mide menos de un par de píxeles, o saldría a rayitas
+  float least = min(iSize.x, min(iSize.y, iSize.z));
+  float cut = uBevel * min(0.16 * least, max(min(0.10, 0.075 * least), distance(iPos, cameraPosition) * 0.0042));
+  vec3 p = position * iSize - sign(position) * (1.0 - abs(normal)) * cut;
   vec3 c = iPos;
   // algunos bloques se deslizan una casilla, se paran y encajan
   if (iRnd.w > 0.80) {
     float k = uTime * (0.16 + 0.22 * iRnd.y) + iRnd.x * 20.0;
     float a = h11(floor(k) + iRnd.z * 31.0), b = h11(floor(k) + 1.0 + iRnd.z * 31.0);
-    float off = (mix(a, b, smoothstep(0.55, 0.95, fract(k))) - 0.5) * 2.2;
+    float off = (mix(a, b, smoothstep(0.55, 0.95, fract(k))) - 0.5) * min(1.6, 2.2 * iSize.x);
     if (iRnd.z < 0.6) c.z += off; else c.y += off * 0.6;
   }
   vP = p; vN = normal; vSize = iSize; vR = iRnd;
@@ -52,7 +57,8 @@ void main() {
 const BLOCK_FRAG = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform float uTime, uReveal, uFog, uQuiet;
-varying vec3 vP, vN, vSize, vRay;
+centroid varying vec3 vP, vN;   // en cantos muy finos no debe leer fuera del triángulo
+varying vec3 vSize, vRay;
 varying vec4 vR;
 varying float vDepth, vStretch;
 ${COMMON}
@@ -85,6 +91,101 @@ void main() {
   float row = floor(g.y), len = 0.25 + 0.5 * h11(row + vR.x * 50.0);
   data *= step(2.0, row) * step(row, 5.0) * step(0.14, g.x) * step(g.x, 0.14 + len) * step(0.38, fract(g.y)) * step(fract(g.y), 0.56);
   col += data * 0.30 * (1.0 - smoothstep(9.0, 17.0, vDepth));
+
+  col *= 1.7 * pulse * uQuiet * lit / (1.0 + vStretch * 0.22);
+  col *= exp(-vDepth * uFog) * smoothstep(0.2, 1.3, vDepth);
+  gl_FragColor = vec4(col, 1.0);
+}
+`
+
+/**
+ * Bloques del mundo: vidrio macizo con cantos biselados. No hay líneas dibujadas: la forma se lee por la luz que
+ * recoge cada canto, los reflejos que resbalan por las caras y lo que se adivina dentro.
+ */
+const WORLD_FRAG = /* glsl */ `
+uniform sampler2D uAtlas;
+uniform float uTime, uReveal, uFog, uQuiet;
+centroid varying vec3 vP, vN;   // en cantos muy finos no debe leer fuera del triángulo
+varying vec3 vSize, vRay;
+varying vec4 vR;
+varying float vDepth, vStretch;
+${COMMON}
+${GLASS}
+// estudio imaginario: un panel grande arriba, dos tiras a los lados y un suelo oscuro
+float studio(vec3 r) {
+  float top = smoothstep(0.66, 0.95, dot(r, vec3(-0.40, 0.80, 0.447)));
+  float strip = (1.0 - smoothstep(0.05, 0.22, abs(r.y - 0.12))) * smoothstep(0.35, 0.95, abs(r.x));
+  float back = smoothstep(0.80, 0.98, dot(r, vec3(0.55, -0.25, -0.797)));
+  return top + 0.55 * strip + 0.35 * back + 0.05 * (r.y * 0.5 + 0.5);
+}
+void main() {
+  vec3 N = normalize(vN), an = abs(N), rd = normalize(vRay), hs = vSize * 0.5;
+  float big = max(an.x, max(an.y, an.z)), s = min(vSize.x, min(vSize.y, vSize.z));
+  float px = vDepth * 0.0016, near = clamp(0.06 * s / px, 0.0, 1.0);
+  float edge = step(1e-4, 1.0 - big);
+  // un canto de pocos píxeles se ilumina entero con su brillo medio: así la línea sale continua
+  float thin = edge * smoothstep(0.06, 0.20, length(fwidth(N)));
+  float cut = mix(smoothstep(0.0, 0.06, 1.0 - big), 1.0, thin);    // 1 en el bisel, 0 en la cara
+  vec2 q, h;
+  if (an.x >= big) { q = vP.zy; h = hs.zy; } else if (an.y >= big) { q = vP.xz; h = hs.xz; } else { q = vP.xy; h = hs.xy; }
+  vec2 e = h - abs(q);
+  float rim = min(e.x, e.y) / s;
+
+  float lit = smoothstep(vR.y, vR.y + 0.08, uReveal * 1.08);
+  float pulse = 0.86 + 0.14 * sin(uTime * (0.5 + vR.x) + vR.z * 30.0);
+  float milk = step(0.88, vR.w), lamp = step(0.978, vR.w), frost = step(0.75, vR.w) * (1.0 - milk);
+
+  // por dentro: la mirada se quiebra al entrar y llega a la pared del fondo
+  vec3 inner = normalize(rd - N * 0.35), m = 1.0 / (inner + vec3(1e-4) * (step(vec3(0.0), inner) * 2.0 - 1.0));
+  vec3 t = (sign(m) * hs - vP) * m;
+  float far = min(t.x, min(t.y, t.z));
+  vec3 wall = vP + inner * far;
+  float up = clamp(wall.y / hs.y * 0.5 + 0.5, 0.0, 1.0), lean = clamp(wall.x / hs.x * (vR.x - 0.5) + 0.5, 0.0, 1.0);
+  float fold = smoothstep(0.0, 0.30, edgeOf(wall, hs) / s) * 0.55 + 0.45;   // los rincones guardan sombra
+  float plane = far >= t.y ? 1.25 : far >= t.x ? 0.72 : 1.0;
+  float glow = (0.12 + 0.88 * up * up * up) * (0.55 + 0.9 * lean) * fold * plane;
+  // un núcleo suspendido en algunos: da fondo y escala
+  vec3 hi = hs * 0.46, a = -vP * m, b = abs(m) * hi, n3 = a - b, f3 = a + b;
+  float t0 = max(n3.x, max(n3.y, n3.z)), t1 = min(f3.x, min(f3.y, f3.z));
+  float core = step(t0, t1) * step(0.0, t0) * step(0.62, vR.z);
+  float cSide = t0 <= n3.y ? 1.0 : t0 <= n3.x ? 0.30 : 0.55;
+
+  float dark = 0.017 + 0.130 * glow;
+  float grey = 0.022 + 0.200 * glow;
+  float pale = 0.110 + 0.560 * glow;
+  float body = mix(mix(dark, grey, frost), pale * (0.62 + 0.9 * lamp), milk);
+  body = mix(body, body * 0.35 + cSide * mix(0.085, 0.34, milk), core * 0.8);
+  body *= mix(0.55, 1.0, smoothstep(0.0, 0.16, rim));              // la cara se hunde un poco hacia el canto
+
+  // por fuera: cada bloque está girado un pelo, así no reflejan todos lo mismo
+  float facing = min(1.0, abs(dot(N, rd))), fres = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
+  vec3 r = reflect(rd, normalize(N + (vR.xyz - 0.5) * 0.22 * (1.0 - cut)));
+  float shine = studio(r);
+  if (thin > 0.0) {
+    vec3 mid = normalize(sign(vN) * step(0.02, an));
+    shine = mix(shine, 0.7 * studio(reflect(rd, mid)) + 0.06, thin);
+    fres = mix(fres, 0.05 + 0.95 * pow(1.0 - abs(dot(mid, rd)), 4.0), thin);
+    body = mix(body, 0.03 + 0.12 * milk, thin);
+  }
+  // el panel de luz tiene travesaños, como una ventana: su reflejo cruza las caras
+  float pane = smoothstep(0.02, 0.05, abs(fract(r.x * 2.6 + r.z * 1.3) - 0.5));
+  float face = shine * (0.075 + 0.65 * fres) * mix(0.35, 1.0, pane);
+  float bevel = (0.04 + shine * (0.62 + 0.6 * fres)) * near;
+  vec3 col = vec3(0.955, 0.98, 1.0) * mix(body * (1.0 - fres * 0.6) + face, body * 0.7 + bevel, cut);
+
+  // algunos guardan una imagen dentro
+  float has = step(0.60, vR.w) * step(vR.w, 0.655) * step(big, an.z) * step(0.45, h.x);
+  if (has > 0.5) {
+    float n = floor(vR.z * 64.0);
+    vec2 at = (vec2(mod(n, 8.0), floor(n / 8.0)) + 0.5 + q / (h * 2.0) * 0.94) / 8.0;
+    col += vec3(pow(texture2D(uAtlas, at).r, 2.2) * 0.62) * smoothstep(0.09, 0.13, rim) * (1.0 - cut);
+  }
+  // y unos pocos, tres renglones de datos: finos, quietos y solo de cerca
+  float data = step(0.45, vR.w) * step(vR.w, 0.53) * step(an.y, 0.5) * step(0.35, h.x) * (1.0 - cut);
+  vec2 g = (q / h * 0.5 + 0.5) * vec2(1.0, 9.0);
+  float row = floor(g.y), len = 0.25 + 0.5 * h11(row + vR.x * 50.0);
+  data *= step(2.0, row) * step(row, 5.0) * step(0.14, g.x) * step(g.x, 0.14 + len) * step(0.38, fract(g.y)) * step(fract(g.y), 0.56);
+  col += data * 0.26 * (1.0 - smoothstep(9.0, 17.0, vDepth));
 
   col *= 1.7 * pulse * uQuiet * lit / (1.0 + vStretch * 0.22);
   col *= exp(-vDepth * uFog) * smoothstep(0.2, 1.3, vDepth);
@@ -254,9 +355,9 @@ export async function buildBlocks(low: boolean) {
   const r = rng(29)
   const pos: number[] = [], size: number[] = [], rnd: number[] = []
   const tags: THREE.Vector4[] = []
-  const put = (x: number, y: number, z: number, s: number) => {
+  const put = (x: number, y: number, z: number, s: number, near = 9) => {
     // piezas alargadas en un eje: rompe la cuadrícula sin dejar de encajar
-    const k = r(), long = 1 + r() * (s > 1.5 ? 0.35 : 1.3)       // las grandes no deben invadir el camino
+    const k = r(), long = 1 + r() * (s > 1.5 ? (near < 2.2 ? 0 : 0.35) : 1.3)       // las grandes no deben invadir el camino
     pos.push(x, y, z)
     size.push(s * 0.93 * (k < 0.33 ? long : 1), s * 0.93 * (k >= 0.33 && k < 0.6 ? long : 1), s * 0.93 * (k >= 0.6 ? long : 1))
     rnd.push(r(), r(), r(), r())
@@ -266,7 +367,7 @@ export async function buildBlocks(low: boolean) {
     if (s > 0.5 && r() < (s > 1.5 ? (near < 2 ? 0.62 : 0.22) : low ? 0.0 : near < 1.6 ? 0.06 : 0.0)) {
       const h = s / 2
       for (let i = 0; i < 8; i++) if (r() < 0.60) split(x + (i & 1 ? h : -h) / 2, y + (i & 2 ? h : -h) / 2, z + (i & 4 ? h : -h) / 2, h, near)
-    } else put(x, y, z, s)
+    } else put(x, y, z, s, near)
   }
   const C = 2.2, DEEP = low ? 2.9 : 4.4
   const samples: { p: THREE.Vector3; r: number }[] = []
@@ -280,12 +381,12 @@ export async function buildBlocks(low: boolean) {
       if (seen.has(key)) continue
       const x = (cx + i) * C, y = (cy + j) * C, z = (cz + k) * C
       let gap = 1e9                                                   // distancia al borde del hueco
-      for (let q = Math.max(0, n - 14); q < Math.min(samples.length, n + 15); q++) {
+      for (let q = Math.max(0, n - 26); q < Math.min(samples.length, n + 27); q++) {
         const o = samples[q]
         const ax = x - o.p.x, ay = y - o.p.y, az = z - o.p.z
         gap = Math.min(gap, Math.sqrt(ax * ax + ay * ay + az * az) - o.r)
       }
-      if (gap < 1.1 || gap > DEEP || z > -7) { if (gap < 1.1) seen.add(key); continue }
+      if (gap < 1.35 || gap > DEEP || z > -7) { if (gap < 1.35) seen.add(key); continue }
       seen.add(key)
       if (r() < 0.86) split(x, y, z, C, gap)
       if (gap < 1.9 && r() < 0.05 && z > END_Z + 18) tags.push(new THREE.Vector4(x, y, z, 1.1 + r() * 0.9))
@@ -336,10 +437,34 @@ function buildBoard(low: boolean) {
   return blockGeometry(pos, size, rnd)
 }
 
+/** Une las seis caras de la caja con sus 12 cantos y 8 esquinas, sin añadir vértices: el bisel sale casi gratis. */
+function beveled(box: THREE.BoxGeometry) {
+  const P = box.attributes.position, N = box.attributes.normal, index = Array.from(box.index!.array)
+  const find = (c: number[], axis: number) => {
+    for (let i = 0; i < 24; i++) if ([0, 1, 2].every((k) => P.getComponent(i, k) * c[k] > 0) && Math.abs(N.getComponent(i, axis)) > 0.5) return i
+    return 0
+  }
+  // orienta cada triángulo hacia fuera
+  const tri = (a: number, b: number, c: number, out: number[]) => {
+    const v = [a, b, c].map((i) => new THREE.Vector3().fromBufferAttribute(P, i).addScaledVector(new THREE.Vector3().fromBufferAttribute(N, i), 0.2))
+    const face = v[1].sub(v[0]).cross(v[2].sub(v[0]))
+    if (face.x * out[0] + face.y * out[1] + face.z * out[2] > 0) index.push(a, b, c); else index.push(a, c, b)
+  }
+  const S = [-1, 1]
+  for (let k = 0; k < 3; k++) for (const u of S) for (const v of S) {
+    const i = (k + 1) % 3, j = (k + 2) % 3, lo = [0, 0, 0], hi = [0, 0, 0], out = [0, 0, 0]
+    lo[k] = -1; hi[k] = 1; lo[i] = hi[i] = out[i] = u; lo[j] = hi[j] = out[j] = v
+    const a = find(lo, i), b = find(hi, i), c = find(hi, j), d = find(lo, j)
+    tri(a, b, c, out); tri(a, c, d, out)
+  }
+  for (const x of S) for (const y of S) for (const z of S) { const c = [x, y, z]; tri(find(c, 0), find(c, 1), find(c, 2), c) }
+  return index
+}
+
 function blockGeometry(pos: number[], size: number[], rnd: number[]) {
   const g = new THREE.InstancedBufferGeometry()
   const box = new THREE.BoxGeometry(1, 1, 1)
-  g.setIndex(box.index)
+  g.setIndex(beveled(box))
   g.setAttribute('position', box.attributes.position)
   g.setAttribute('normal', box.attributes.normal)
   g.setAttribute('iPos', new THREE.InstancedBufferAttribute(new Float32Array(pos), 3))
@@ -362,7 +487,7 @@ export function createCity({ geometry: blocks, tags: spotsNear }: Blocks, atlas:
 
   const vision = createVision(START, warm)
   scene.add(vision.mesh)
-  const blockMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: BLOCK_FRAG, uniforms: shared })
+  const blockMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: WORLD_FRAG, uniforms: { ...shared, uBevel: { value: 1 } } })
   const city = new THREE.Mesh(blocks, blockMat)
   city.frustumCulled = false
   scene.add(city)
@@ -404,7 +529,7 @@ export function createCity({ geometry: blocks, tags: spotsNear }: Blocks, atlas:
 
   // ── Tablero: el fondo sobre el que descansan los cubos, piezas bajas y calles de luz ──
   const board = buildBoard(low)
-  const boardMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: BLOCK_FRAG, uniforms: { ...shared, uStretch: { value: 0 }, uReveal: { value: 1 }, uQuiet: { value: 0 } } })
+  const boardMat = new THREE.ShaderMaterial({ vertexShader: BLOCK_VERT, fragmentShader: BLOCK_FRAG, uniforms: { ...shared, uBevel: { value: 0 }, uStretch: { value: 0 }, uReveal: { value: 1 }, uQuiet: { value: 0 } } })
   const boardMesh = new THREE.Mesh(board, boardMat)
   boardMesh.frustumCulled = false
   const floorMat = new THREE.ShaderMaterial({ vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, uniforms: { uOn: boardMat.uniforms.uQuiet, uTime: shared.uTime } })

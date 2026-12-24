@@ -323,66 +323,6 @@ export default function CategoryPageClient({ category, slug }: Props) {
     })
   }, [businesses])
 
-  // ── Close detail → Flip zoom back ──────────────────────────────────────
-  const handleCloseDetail = useCallback(() => {
-    setShowDetailInfo(false)
-
-    const imgBox = currentZoomedImgRef.current
-    const saved  = savedImgParentRef.current
-
-    if (!imgBox || !saved) {
-      // No hay nada que animar, pero igual hay que limpiar por completo:
-      // si no, isZoomingRef queda atascado en true y bloquea el próximo
-      // zoom al volver a entrar al mismo negocio.
-      const overlay = detailOverlayRef.current
-      if (overlay) overlay.style.display = 'none'
-      setDetailBusiness(null)
-      currentZoomedImgRef.current = null
-      savedImgParentRef.current   = null
-      hstRef.current?.enable()
-      isZoomingRef.current = false
-      return
-    }
-
-    // Capture current fullscreen state
-    const fullscreenState = Flip.getState(imgBox, { props: 'borderRadius' })
-
-    // Reset styles before restoring to DOM — deben coincidir EXACTO con el
-    // style de la JSX (no limpiar con ''): React solo reescribe una propiedad
-    // inline si su valor cambió respecto al render anterior, y esta JSX nunca
-    // cambia, así que un '' se queda así para siempre y el contenedor pierde
-    // su tamaño/posicionamiento (el <Image fill> se descontrola y se ve "grande").
-    imgBox.style.position     = 'relative'
-    imgBox.style.inset        = ''
-    imgBox.style.width        = '55vw'
-    imgBox.style.height       = '75vh'
-    imgBox.style.borderRadius = '100px'
-    imgBox.style.zIndex       = ''
-    imgBox.style.cursor       = 'pointer'
-
-    if (saved.next) {
-      saved.parent.insertBefore(imgBox, saved.next)
-    } else {
-      saved.parent.appendChild(imgBox)
-    }
-
-    // Flip from fullscreen back to panel position
-    Flip.from(fullscreenState, {
-      duration: 0.5,
-      ease:     'power3.inOut',
-      scale:    true,
-      onComplete: () => {
-        const overlay = detailOverlayRef.current!
-        overlay.style.display = 'none'
-        setDetailBusiness(null)
-        currentZoomedImgRef.current = null
-        savedImgParentRef.current   = null
-        hstRef.current?.enable()
-        isZoomingRef.current = false
-      },
-    })
-  }, [])
-
   // ── Cerrar detalle sin animación — usado por el botón Atrás del Navbar ──
   // (el zoom reverso de imagen es solo para categoría → home, no para negocio → categoría)
   const handleInstantCloseDetail = useCallback(() => {
@@ -393,8 +333,8 @@ export default function CategoryPageClient({ category, slug }: Props) {
     const saved  = savedImgParentRef.current
 
     if (imgBox && saved) {
-      // Mismo motivo que en handleCloseDetail: restaurar a los valores
-      // exactos de la JSX, no a '' — React no los va a reponer solo.
+      // Restaurar a los valores exactos de la JSX, no a '': React no los va a
+      // reponer solo (esta JSX nunca cambia) y el <Image fill> se descontrola.
       imgBox.style.position     = 'relative'
       imgBox.style.inset        = ''
       imgBox.style.width        = '55vw'
@@ -474,7 +414,6 @@ export default function CategoryPageClient({ category, slug }: Props) {
         {showDetailInfo && detailBusiness && (
           <BusinessDetail
             business={detailBusiness}
-            onClose={handleCloseDetail}
           />
         )}
       </div>
@@ -760,7 +699,8 @@ export default function CategoryPageClient({ category, slug }: Props) {
 
 // ── Business detail overlay content ──────────────────────────────────────────
 
-function BusinessDetail({ business, onClose }: { business: Business; onClose: () => void }) {
+// Se sale con el «Atrás» del menú (ver __closeBusinessDetail)
+function BusinessDetail({ business }: { business: Business }) {
   return (
     <div
       style={{
@@ -775,31 +715,6 @@ function BusinessDetail({ business, onClose }: { business: Business; onClose: ()
         pointerEvents: 'none',
       }}
     >
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        style={{
-          position:    'absolute',
-          top:         '2rem',
-          right:       '2rem',
-          background:  '#f0f1fa',
-          border:      '1px solid #e4e6ef',
-          borderRadius: '87.5px',
-          color:       '#000000',
-          fontSize:    '1.1rem',
-          width:       '2.5rem',
-          height:      '2.5rem',
-          cursor:      'pointer',
-          display:     'flex',
-          alignItems:  'center',
-          justifyContent: 'center',
-          pointerEvents: 'auto',
-        }}
-        aria-label="Cerrar"
-      >
-        ×
-      </button>
-
       {/* Business info */}
       <div style={{ pointerEvents: 'auto' }}>
         <h2

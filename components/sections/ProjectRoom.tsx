@@ -21,6 +21,7 @@ const LOOK_TOUCH = 33 // en celular hay que girar más para ver cada pared
 const LOOK_FOCUSED = 4 // de frente a una pared, solo un leve movimiento
 const WALK = 0.45 // desde cuánto más atrás se entra a la sala
 const WALK_TIME = 1.8
+const TOUR = (2 * Math.PI) / 0.55 // sin cursor, una vuelta completa mirando las dos paredes
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -53,6 +54,7 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
     const eye = { x: 0, y: 0 }
     const narrow = matchMedia('(max-aspect-ratio: 1/1)')
     const noHover = matchMedia('(hover: none)')
+    const scene = room.querySelector<HTMLElement>('[data-scene]')!
     const back = room.querySelector<HTMLElement>('[data-back]')!
     const walls = [...room.querySelectorAll<HTMLAnchorElement>('a[data-look]')].map((link): Wall => {
       const s = Number(link.dataset.look) as -1 | 1
@@ -68,17 +70,23 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
     let last = 0
     let frame = 0
     let far = 0
+    let lens = 0
+    let pop = 0
+    let visible = false
+    let shown = ''
 
     const measure = () => {
-      const lens = parseFloat(getComputedStyle(room).perspective)
+      lens = parseFloat(getComputedStyle(room).perspective)
       far = lens * 2
+      pop = walls.length ? new DOMMatrix(getComputedStyle(walls[0].picture).transform).m43 : 0
       for (const wall of walls) {
         const w = wall.link.offsetWidth
         const z = new DOMMatrix(getComputedStyle(wall.link).transform).m43
         const scale = Math.min(1, (window.innerWidth * 0.86) / w)
-        wall.x = wall.side * (back.offsetWidth / 2 - lens / scale)
+        wall.x = wall.side * (back.offsetWidth / 2 - 1 - pop - lens / scale)
         wall.z = z + (wall.side * w) / 2
       }
+      wake()
     }
 
     const load = async (wall: Wall) => {
@@ -100,6 +108,7 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       if (entering) return
       target = to
       setSide(to)
+      wake()
       if (to && noHover.matches) goal.x = 0 // sin cursor, el cuadro queda centrado
       const wall = walls.find((w) => w.side === to)
       if (wall) load(wall)
@@ -129,12 +138,17 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       })
     }
 
+    // solo se dibuja mientras algo se mueve; quieta, la sala no gasta nada
+    const wake = () => {
+      if (!frame && visible && !dead) { last = 0; frame = requestAnimationFrame(draw) }
+    }
     const draw = (now: number) => {
-      const dt = last ? (now - last) / 1000 : 0
+      const dt = last ? Math.min((now - last) / 1000, 0.1) : 0
       last = now
       time += dt
       // sin cursor, la vista pasea sola de una pared a la otra hasta que la tocan
-      if (noHover.matches && !touched && time > WALK_TIME) goal.x = -Math.sin((time - WALK_TIME) * 0.55)
+      const touring = noHover.matches && !touched && time < WALK_TIME + TOUR
+      if (touring && time > WALK_TIME) goal.x = -Math.sin((time - WALK_TIME) * 0.55)
       const follow = 1 - Math.exp(-dt * 4)
       eye.x += (goal.x - eye.x) * follow
       eye.y += (goal.y - eye.y) * follow
@@ -146,14 +160,15 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       const walk = WALK * (1 - Math.min(1, time / WALK_TIME)) ** 3
       const range = narrow.matches ? LOOK_TOUCH : LOOK
       const turn = mix(eye.x * range, Math.sign(turned) * 90 + eye.x * LOOK_FOCUSED, amount)
-      room.style.setProperty('--turn', `${turn.toFixed(3)}deg`)
-      room.style.setProperty('--tilt', `${(-eye.y * 3).toFixed(3)}deg`)
-      room.style.setProperty('--cam-x', `${mix(0, wall?.x ?? 0, amount).toFixed(2)}px`)
-      room.style.setProperty('--cam-z', `${mix(far * (1 + walk), wall?.z ?? 0, amount).toFixed(2)}px`)
+      const x = mix(0, wall?.x ?? 0, amount)
+      const z = mix(far * (1 + walk), wall?.z ?? 0, amount)
+      const view = `translateZ(${lens.toFixed(2)}px) rotateX(${(-eye.y * 3).toFixed(3)}deg) rotateY(${turn.toFixed(3)}deg) translate3d(${(-x).toFixed(2)}px, 0, ${(-z).toFixed(2)}px)`
+      if (view !== shown) scene.style.transform = shown = view
 
       // de frente, la portada se ve plana; solo se deja listo el 3D para que el clic responda ya
       if (wall && !entering && amount > 0.85) prepare(wall)
-      frame = requestAnimationFrame(draw)
+      const still = time > WALK_TIME && !touring && turned === target && Math.abs(goal.x - eye.x) + Math.abs(goal.y - eye.y) < 0.001
+      frame = still ? 0 : requestAnimationFrame(draw)
     }
 
     const move = (e: PointerEvent) => {
@@ -161,9 +176,11 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
       if (e.pointerType === 'mouse') {
         goal.x = (e.clientX / window.innerWidth) * 2 - 1
         goal.y = (e.clientY / window.innerHeight) * 2 - 1
+        wake()
         return
       }
       if (!drag.on) return
+      wake()
       const dx = e.clientX - drag.x
       drag.x = e.clientX
       drag.moved += dx
@@ -214,10 +231,11 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
     }
 
     const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) return wake()
       cancelAnimationFrame(frame)
-      last = 0
-      if (entry.isIntersecting) frame = requestAnimationFrame(draw)
-      else if (target) focus(0)
+      frame = 0
+      if (target) focus(0)
     })
     measure()
     const resized = new ResizeObserver(measure)
@@ -254,7 +272,7 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
   return (
     <>
       <section ref={ref} className={styles.room} data-side={side}>
-        <div className={styles.scene}>
+        <div data-scene className={styles.scene}>
           <div className={`${styles.surface} ${styles.ceiling}`} />
           <div className={`${styles.surface} ${styles.floor}`} />
           <div data-back className={`${styles.surface} ${styles.back}`}>
@@ -262,8 +280,14 @@ export default function ProjectRoom({ left, right }: { left?: Project; right?: P
           </div>
           <div className={`${styles.surface} ${styles.side} ${styles.left}`} />
           <div className={`${styles.surface} ${styles.side} ${styles.right}`} />
+          <div className={`${styles.bench} ${styles.benchTop}`} />
+          <div className={`${styles.bench} ${styles.benchFront}`} />
+          <div className={`${styles.bench} ${styles.benchLeft}`} />
+          <div className={`${styles.bench} ${styles.benchRight}`} />
           {left && <Piece project={left} side="left" />}
+          {left && <div className={`${styles.edge} ${styles.edgeLeft}`} />}
           {right && <Piece project={right} side="right" />}
+          {right && <div className={`${styles.edge} ${styles.edgeRight}`} />}
         </div>
         <button type="button" className={styles.leave} data-on={side !== 0} tabIndex={side ? 0 : -1} aria-hidden={!side} onClick={() => leave.current()}>
           Volver a la sala

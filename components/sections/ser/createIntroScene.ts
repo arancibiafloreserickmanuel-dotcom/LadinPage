@@ -40,9 +40,29 @@ float bolt(vec2 q, float open) {
 const JOIN = /* glsl */ `
 uniform sampler2D uA, uB;
 uniform float uHole, uAspect;
-uniform vec2 uCenter;
+uniform vec2 uCenter, uZap;      // avance 0..1 y azar del rayo pequeño
 varying vec2 vUv;
 ${HOLE}
+// un solo rayo que sale del núcleo y viene hacia quien mira: fino al nacer, más grueso al acercarse
+float zig(float s, float seed) {
+  float i = floor(s), j = floor(s * 3.0);
+  return (mix(hh(vec2(i, seed)), hh(vec2(i + 1.0, seed)), fract(s)) - 0.5)
+       + (mix(hh(vec2(j, seed + 9.0)), hh(vec2(j + 1.0, seed + 9.0)), fract(s * 3.0)) - 0.5) * 0.38;
+}
+vec2 zap(vec2 q, float go, float seed) {
+  const vec2 D = vec2(0.80, -0.60);
+  float s = dot(q, D), c = dot(q, vec2(-D.y, D.x)), len = 0.44 * go;
+  float off = abs(c - zig(s * 17.0, seed) * 0.075 * smoothstep(0.0, 0.06, s));
+  float w = mix(0.0026, 0.0092, s / 0.44) * smoothstep(0.0, 0.05, len - s) * step(0.0, s);
+  // dos ramas cortas
+  float s2 = s - 0.13, o2 = abs(c - zig(0.13 * 17.0, seed) * 0.075 - s2 * 0.75 - zig(s2 * 26.0, seed + 4.0) * 0.045 * smoothstep(0.0, 0.04, s2));
+  float w2 = 0.0042 * smoothstep(0.0, 0.05, min(len - 0.10, 0.27) - s) * step(0.0, s2);
+  float s3 = s - 0.24, o3 = abs(c - zig(0.24 * 17.0, seed) * 0.075 + s3 * 0.9 - zig(s3 * 26.0, seed + 7.0) * 0.045 * smoothstep(0.0, 0.04, s3));
+  float w3 = 0.0046 * smoothstep(0.0, 0.05, min(len - 0.06, 0.37) - s) * step(0.0, s3);
+  float ink = max(max((w - off) / max(w, 1e-4), (w2 - o2) / max(w2, 1e-4)), (w3 - o3) / max(w3, 1e-4));
+  float wide = w * 1.05, halo = wide * wide / (off * off + wide * wide + 1e-9) + w2 * w2 / (o2 * o2 + w2 * w2 + 1e-9) + w3 * w3 / (o3 * o3 + w3 * w3 + 1e-9);
+  return vec2(ink, halo);
+}
 void main() {
   vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0) - uCenter;
   float k = uHole <= 0.0 ? -9.0 : bolt(q, uHole);
@@ -51,6 +71,11 @@ void main() {
   vec3 b = uHole <= 0.0 ? vec3(0.0) : texture2D(uB, vUv).rgb;
   // un solo punto roto, al difuminarse el resplandor, dejaría la pantalla en negro
   a = min(max(a, 0.0), 60.0); b = min(max(b, 0.0), 60.0);
+  if (uZap.x > 0.0) {
+    vec2 z = zap(q, uZap.x, uZap.y);
+    a *= 1.0 - 0.72 * smoothstep(0.0, 0.5, uZap.x);               // todo se apaga un poco: solo queda el rayo
+    a = (a + vec3(0.93, 0.965, 1.0) * min(z.y, 1.0) * 2.3) * (1.0 - smoothstep(0.25, 0.6, z.x));
+  }
   // filo plateado del rayo
   float rim = exp(-pow((k - 0.1) * 5.0, 2.0)) * (1.0 - smoothstep(0.5, 1.6, uHole)) * 0.8;
   gl_FragColor = vec4(a * (1.0 - in_) + b * in_ + rim * vec3(0.93, 0.965, 1.0), 1.0);
@@ -59,7 +84,7 @@ void main() {
 /** Revelado final: estela radial con la velocidad, tono y grano. */
 const FINAL = /* glsl */ `
 uniform sampler2D uT;
-uniform float uBlur, uTime, uClean, uHole, uAspect, uCrush, uChroma, uWarp, uSlip, uFlash;
+uniform float uBlur, uTime, uClean, uHole, uAspect, uCrush, uChroma, uWarp, uSlip, uFlash, uDaze;
 uniform vec4 uShake;       // desplazamiento, giro y empujón de la cámara al caer el rayo
 uniform vec2 uCenter;
 varying vec2 vUv;
@@ -94,7 +119,7 @@ void main() {
     float in_ = smoothstep(-0.1, 0.35, bolt(d * vec2(uAspect, 1.0) - uCenter, uHole));
     c = mix(c, max(vec3(0.0), c - 0.10) * smoothstep(0.5, 1.3, uHole), in_ * (1.0 - smoothstep(0.6, 1.4, uHole)));
   }
-  c *= 1.0 + uFlash;
+  c *= (1.0 + uFlash) * (1.0 - uDaze * (0.35 + 0.65 * smoothstep(0.02, 0.30, rr)));   // destello y, tras él, la vista se nubla
   c = max(vec3(0.0), c - uCrush);
   c = mix(c * smoothstep(-0.02, 0.22, max(c.r, c.b)), c, uClean);   // hunde los grises: el fondo queda negro
   c = 1.0 - exp(-c * 1.35);
@@ -143,11 +168,11 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.45, 0.25)
   const join = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: JOIN, depthTest: false, depthWrite: false,
-    uniforms: { uA: { value: rtA.texture }, uB: { value: rtB.texture }, uHole: { value: 0 }, uAspect: { value: 1 }, uCenter: { value: new THREE.Vector2() } },
+    uniforms: { uA: { value: rtA.texture }, uB: { value: rtB.texture }, uHole: { value: 0 }, uAspect: { value: 1 }, uCenter: { value: new THREE.Vector2() }, uZap: { value: new THREE.Vector2() } },
   })
   const final = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FINAL, depthTest: false, depthWrite: false,
-    uniforms: { uT: { value: rtC.texture }, uBlur: { value: 0 }, uTime: { value: 0 }, uClean: { value: 0 }, uCrush: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 }, uSlip: { value: 0 }, uFlash: { value: 0 }, uShake: { value: new THREE.Vector4() }, uHole: join.uniforms.uHole, uAspect: join.uniforms.uAspect, uCenter: join.uniforms.uCenter },
+    uniforms: { uT: { value: rtC.texture }, uBlur: { value: 0 }, uTime: { value: 0 }, uClean: { value: 0 }, uCrush: { value: 0 }, uChroma: { value: 0 }, uWarp: { value: 0 }, uSlip: { value: 0 }, uFlash: { value: 0 }, uDaze: { value: 0 }, uShake: { value: new THREE.Vector4() }, uHole: join.uniforms.uHole, uAspect: join.uniforms.uAspect, uCenter: join.uniforms.uCenter },
   })
   const joinQuad = new FullScreenQuad(join), finalQuad = new FullScreenQuad(final)
 
@@ -228,11 +253,13 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
   const center = new THREE.Vector3()
   let time = 12, p = hooks.progress(), last = performance.now(), raf = 0, slow = 0, seen = 0, energy = 0
 
-  // El golpe: al cruzar este punto cae el rayo, en su propio tiempo y no al ritmo del scroll
-  const HIT = 0.098
-  let hitAt = -9, armed = true
+  // El golpe: al cruzar este punto sale un rayo pequeño y enseguida nos alcanza, a su propio ritmo y no al del scroll
+  const HIT = 0.098, WARN = 0.38
+  let since = 9, armed = true
   const draw = (dt: number) => {
-    time += still ? 0 : dt
+    since += dt
+    // en el instante del impacto todo se detiene un suspiro
+    time += still ? 0 : dt * (since > WARN && since < WARN + 0.11 ? 0.08 : 1)
     const goal = hooks.progress()
     p = still ? 0 : damp(p, goal, 8, dt)
     if (Math.abs(goal - p) > 0.4) p = goal                    // al recargar a mitad de página no recorre todo
@@ -246,12 +273,14 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     // 0.17–0.33 su taller, en cubos con profundidad · 0.33–0.85 busca por el mundo de datos (ver City)
     const come = clamp((q - 0.855) / 0.135, 0, 1)  // un cubo trae la mano
 
-    if (armed && p > HIT && p < 0.2) { hitAt = time; armed = false } else if (p < HIT - 0.03 || p > 0.3) armed = p < HIT
-    const since = time - hitAt
-    // sale en 70 ms, aguanta un instante y se recoge hasta donde vaya el scroll
-    const strike = since > 1.1 ? 0 : ss(since, 0, 0.07) * (1 - ss(since, 0.16, 0.95))
-    const jolt = since > 1.1 ? 0 : Math.exp(-since * 5.5) * (1 - ss(since, 0.8, 1.1))
-    const holeR = Math.max(hole <= 0 ? 0 : 0.012 + Math.pow(hole, 2.4) * 2.9, strike * 0.30)
+    if (armed && p > HIT && p < 0.2) { since = 0; armed = false } else if (p < HIT - 0.03 || p > 0.3) armed = p < HIT
+    const hit = since - WARN, live = hit >= 0 && hit < 1.4
+    // revienta en 50 ms, aguanta un instante y se recoge hasta donde vaya el scroll
+    const strike = live ? ss(hit, -0.01, 0.05) * (1 - ss(hit, 0.20, 1.0)) : 0
+    const jolt = live ? Math.exp(-hit * 4.2) * (1 - ss(hit, 1.0, 1.4)) : 0
+    const zap = hit < 0.03 ? Math.min(1, since / (WARN * 0.8)) : 0
+    join.uniforms.uZap.value.set(zap, 3 + Math.floor(since / 0.075) * 11)      // chisporrotea: cambia de forma al avanzar
+    const holeR = Math.max(hole <= 0 ? 0 : 0.012 + Math.pow(hole, 2.4) * 2.9, strike * 0.36)
     energy = damp(energy, clamp(dive * 1.1, 0, 1), 4, dt)
 
     renderer.setRenderTarget(null)
@@ -293,12 +322,16 @@ export async function createIntroScene(host: HTMLElement, hooks: IntroHooks, opt
     f.uChroma.value = (0.016 * inside * (1 - 0.75 * ss(q, 0.8, 0.85)) + 0.02 * wake + 0.018 * dirt) * (1 - flat)
     f.uWarp.value = 0.30 * inside * (1 - ss(come, 0, 0.3))      // sin curvar el cubo: llega con los cantos rectos
     f.uSlip.value = (0.12 * busy + 0.3 * dirt) * (1 - flat)
-    // la pantalla recibe el golpe: empujón hacia dentro y sacudida que se apaga
-    const wob = (k: number, s: number) => Math.sin(since * k + s) * 0.62 + Math.sin(since * k * 1.73 + s * 2.1) * 0.38
-    f.uShake.value.set(wob(61, 0.4) * 0.040 * jolt, wob(73, 1.9) * 0.048 * jolt, wob(47, 0.9) * 0.028 * jolt, 0.09 * jolt)
-    f.uFlash.value = 0.7 * jolt
-    f.uChroma.value += 0.03 * jolt
-    f.uBlur.value = Math.max(f.uBlur.value, 0.10 * jolt)
+    // la pantalla recibe el golpe: empujón seco hacia un lado y hacia atrás, rebote y temblor que se apaga
+    const wob = (k: number, s: number) => Math.sin(hit * k + s) * 0.62 + Math.sin(hit * k * 1.73 + s * 2.1) * 0.38
+    const kick = live ? Math.exp(-hit * 5) * Math.cos(hit * 21) : 0
+    const sx = -0.062 * kick + wob(67, 0.4) * 0.026 * jolt, sy = 0.050 * kick + wob(79, 1.9) * 0.030 * jolt, roll = 0.050 * kick + wob(53, 0.9) * 0.014 * jolt
+    // se acerca lo justo para que al moverse nunca asome el borde
+    f.uShake.value.set(sx, sy, roll, jolt > 0 ? 0.10 * jolt + 2.1 * Math.max(Math.abs(sx), Math.abs(sy)) + Math.abs(roll) : 0)
+    f.uFlash.value = live ? 1.6 * Math.exp(-hit * 26) : 0
+    f.uDaze.value = live ? 0.85 * ss(hit, 0.05, 0.14) * (1 - ss(hit, 0.2, 1.0)) : 0
+    f.uChroma.value += 0.05 * jolt
+    f.uBlur.value = Math.max(f.uBlur.value, 0.20 * jolt * (0.6 + 0.4 * Math.abs(kick)))
     f.uCrush.value = lerp(0.085, 0.012, inside) * (1 - flat)
     final.uniforms.uTime.value = time
     final.uniforms.uClean.value = flat

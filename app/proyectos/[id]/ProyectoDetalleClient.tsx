@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, registerGSAPPlugins } from '@/lib/gsap-setup'
 import type { Project } from '@/content/projects'
 import NextPageBlock from '@/components/NextPageBlock'
 import { useMotionPreferences } from '@/lib/motion'
+import { liquidEdges } from '@/lib/liquid-edges'
 
 interface Props { project: Project; next: { id: string; name: string } | null }
 
@@ -23,7 +24,14 @@ function AutoVideo({ src, poster, style }: { src: string; poster?: string; style
       else v.pause()
     }, { threshold: 0.4 })
     io.observe(v)
-    return () => io.disconnect()
+    // el video entero solo se descarga cuando está a menos de una pantalla
+    const near = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return
+      near.disconnect()
+      v.preload = 'auto'
+    }, { root: v.closest('[data-strip]'), rootMargin: '0px 60% 0px 60%' })
+    near.observe(v)
+    return () => { io.disconnect(); near.disconnect() }
   }, [])
   const toggle = () => {
     const v = ref.current
@@ -34,7 +42,7 @@ function AutoVideo({ src, poster, style }: { src: string; poster?: string; style
   }
   return (
     <div style={{ position: 'relative', flex: '0 0 auto', height: MEDIA_H, cursor: 'pointer' }} onClick={toggle}>
-      <video ref={ref} src={src} poster={poster} muted loop playsInline preload="auto" style={{ ...style, height: '100%' }} />
+      <video ref={ref} data-liquid src={src} poster={poster} muted loop playsInline preload="metadata" style={{ ...style, height: '100%' }} />
       <span style={{ position: 'absolute', left: 14, bottom: 14, background: 'rgba(0,0,0,0.65)', color: '#fff', borderRadius: 999, padding: '8px 14px', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '-0.01em', pointerEvents: 'none' }}>
         {muted ? 'Clic para activar sonido' : 'Sonido activado'}
       </span>
@@ -73,7 +81,12 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
         m.addEventListener('loadedmetadata', () => ScrollTrigger.refresh())
       })
     }, wrap)
-    return () => ctx.revert()
+    // efecto de cristal líquido en los costados: solo imágenes y videos, el texto no
+    const stopEdges = liquidEdges(wrap, [...track.querySelectorAll<HTMLImageElement | HTMLVideoElement>('[data-liquid]')])
+    return () => {
+      stopEdges()
+      ctx.revert()
+    }
   }, [reduceMotion])
 
   const words = (t: string) => t.split(' ').map((w, i) => <span key={i}>{w} </span>)
@@ -83,8 +96,8 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
 
   return (
     <main style={{ background: '#f0f1fa' }}>
-      <div ref={wrapRef} style={{ height: reduceMotion ? 'auto' : '100vh', overflow: reduceMotion ? 'visible' : 'hidden', display: 'flex', alignItems: 'center', paddingTop: '56px' }}>
-        <div ref={trackRef} style={{ display: 'flex', alignItems: 'center', gap: 'clamp(32px, 5vw, 80px)', padding: '0 max(16px, 5vw)', willChange: 'transform', flexWrap: reduceMotion ? 'wrap' : 'nowrap' }}>
+      <div ref={wrapRef} data-strip style={{ height: reduceMotion ? 'auto' : '100vh', overflow: reduceMotion ? 'visible' : 'hidden', position: 'relative', display: 'flex', alignItems: 'center', paddingTop: '56px' }}>
+        <div ref={trackRef} style={{ display: 'flex', alignItems: 'center', gap: 'clamp(32px, 5vw, 80px)', padding: '0 max(16px, 5vw)', willChange: 'transform', position: 'relative', zIndex: 1, flexWrap: reduceMotion ? 'wrap' : 'nowrap' }}>
 
           {/* 1. Título, qué se hizo, diseño y botón */}
           <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 'clamp(32px, 5vw, 72px)' }}>
@@ -117,7 +130,7 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
           {/* 3. Imágenes en su formato, con su texto al lado */}
           {project.images.map((src, i) => (
             <div key={src} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 'clamp(24px, 3vw, 48px)' }}>
-              <img src={src} alt={`${project.name} ${i + 1}`} style={media} />
+              <img data-liquid src={src} alt={`${project.name} ${i + 1}`} style={media} />
               {project.texts?.[i] && <p data-read style={{ ...textBox, margin: 0 }}>{words(project.texts[i])}</p>}
             </div>
           ))}

@@ -1,6 +1,8 @@
 /* Sala de galería: suelo, techo y tres paredes en 3D del navegador.
    Todo se mide al doble de su tamaño en pantalla y se mira desde el doble de
-   lejos (--d = 2 × perspective), así los cuadros cercanos no salen borrosos. */
+   lejos (--d = 2 × perspective), así los cuadros cercanos no salen borrosos.
+   La luz, las sombras y los materiales vienen ya calculados desde Blender en imágenes
+   (scripts/bake-sala.py y bake-sala.mjs): si cambian las medidas, hay que volver a sacarlas. */
 .room {
   --d: 165svh; /* de la cámara a la pared del fondo */
   --w: 72vw;
@@ -9,14 +11,12 @@
   --pic-h: 62svh;
   --pic-w: 76svh;
   --pic-at: calc(var(--d) * 0.11); /* del rincón del fondo al cuadro */
-  --turn: 0deg;
-  --tilt: 0deg;
-  --cam-x: 0px; /* dónde está la cámara */
-  --cam-z: var(--d);
+  --y: 12svh; /* del techo al cuadro */
+  --pop: 3svh; /* lo que el cuadro se separa de la pared */
   position: relative;
   height: 100svh;
   overflow: hidden;
-  background: #f4f3f1;
+  background: #1a1714;
   perspective: calc(var(--d) / 2);
   touch-action: pan-y;
 }
@@ -26,22 +26,54 @@
   left: 50%;
   top: 50%;
   transform-style: preserve-3d;
-  transform: translateZ(calc(var(--d) / 2)) rotateX(var(--tilt)) rotateY(var(--turn))
-    translate3d(calc(var(--cam-x) * -1), 0, calc(var(--cam-z) * -1));
+  /* la cámara la mueve ProjectRoom.tsx; esto es la vista de frente */
+  transform: translateZ(calc(var(--d) / -2));
+  will-change: transform;
 }
 
 .surface {
   position: absolute;
+  background-size: 100% 100%;
+}
+
+/* Las luces se encienden al entrar (primero las obras, luego la sala) y se atenúan
+   en el resto de la sala cuando se mira una obra de frente. */
+.surface::after,
+.bench::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0b0908;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s;
+  animation: encender 1.9s 0.55s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+.room[data-side='-1'] .surface:not(.left)::after,
+.room[data-side='1'] .surface:not(.right)::after {
+  opacity: 0.55;
+}
+@keyframes encender {
+  from {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface::after,
+  .bench::after,
+  .picture::before {
+    animation: none;
+  }
 }
 
 .back {
-  left: calc(var(--w) / -2);
+  left: calc(var(--w) / -2 - 1px); /* 1px de más: sin rendijas en las esquinas */
   top: calc(var(--h) / -2);
-  width: var(--w);
+  width: calc(var(--w) + 2px);
   height: var(--h);
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse 75% 80% at 50% 40%, #fbfaf8 0%, #f1f0ed 60%, #dddbd7 100%);
+  background-image: url('/proyectos/sala/pc/fondo.webp');
 }
 
 .title {
@@ -60,29 +92,16 @@
   height: var(--h);
   transform-origin: 0 50%;
   backface-visibility: hidden; /* de frente a la otra pared, la cámara puede quedar detrás de esta */
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.04), transparent 14%, transparent 82%, rgb(0 0 0 / 0.08)), #f3f2ef;
 }
 
 .left {
+  background-image: url('/proyectos/sala/pc/izquierda.webp');
   transform: translateX(calc(var(--w) / -2)) rotateY(90deg) translateX(calc(var(--len) * -1));
 }
 
 .right {
+  background-image: url('/proyectos/sala/pc/derecha.webp');
   transform: translateX(calc(var(--w) / 2)) rotateY(-90deg);
-}
-
-/* el rincón del fondo, algo más oscuro */
-.side::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.left::before {
-  background: linear-gradient(to left, rgb(0 0 0 / 0.1), transparent 14%);
-}
-.right::before {
-  background: linear-gradient(to right, rgb(0 0 0 / 0.1), transparent 14%);
 }
 
 .floor,
@@ -95,32 +114,78 @@
 }
 .floor {
   transform: translateY(calc(var(--h) / 2)) rotateX(90deg);
-  background: linear-gradient(to bottom, #cfcdc9 0%, #dddbd8 20%, #e6e4e1 60%);
+  background-image: url('/proyectos/sala/pc/piso.webp');
 }
 .ceiling {
   transform: translateY(calc(var(--h) / -2)) rotateX(90deg);
-  background: linear-gradient(to bottom, #e6e5e2 0%, #f8f7f5 22%, #ffffff 60%);
+  background-image: url('/proyectos/sala/pc/techo.webp');
+}
+
+/* Banco en el centro: cuatro caras */
+.bench {
+  --bw: 15svh;
+  --bl: 44svh;
+  --bh: 12.5svh;
+  --bz: 58svh; /* de la pared del fondo a su centro */
+  position: absolute;
+  left: 0;
+  top: calc(var(--h) / 2 - var(--bh));
+  height: var(--bh);
+  background-size: 100% 100%;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+.benchTop {
+  width: var(--bw);
+  height: var(--bl);
+  transform-origin: 50% 0;
+  backface-visibility: visible;
+  transform: translate3d(calc(var(--bw) / -2), 0, calc(var(--bz) - var(--bl) / 2)) rotateX(90deg);
+  background-image: url('/proyectos/sala/pc/banco_arriba.webp');
+}
+.benchFront {
+  width: var(--bw);
+  transform: translate3d(calc(var(--bw) / -2), 0, calc(var(--bz) + var(--bl) / 2));
+  background-image: url('/proyectos/sala/pc/banco_frente.webp');
+}
+.benchLeft,
+.benchRight {
+  width: var(--bl);
+  transform-origin: 0 50%;
+  background-image: url('/proyectos/sala/pc/banco_lado.webp');
+}
+.benchLeft {
+  transform: translate3d(calc(var(--bw) / -2), 0, calc(var(--bz) - var(--bl) / 2)) rotateY(-90deg);
+}
+.benchRight {
+  transform: translate3d(calc(var(--bw) / 2), 0, calc(var(--bz) + var(--bl) / 2)) rotateY(90deg);
 }
 
 /* Los cuadros van en su propio plano, pegado a la pared y no dentro de ella: la pared
    pasa por detrás de la cámara y ahí el navegador no detecta los clics. */
 .piece {
-  --y: 12svh;
   position: absolute;
   left: 0;
   top: calc(var(--h) / -2 + var(--y));
   width: var(--pic-w);
   transform-origin: 0 50%;
+  transform-style: preserve-3d;
   backface-visibility: hidden;
   color: #000;
   outline: none;
 }
 .onLeft {
-  transform: translateX(calc(var(--w) / -2 + 4px)) rotateY(90deg)
+  transform: translateX(calc(var(--w) / -2 + 1px)) rotateY(90deg)
     translateX(calc((var(--pic-at) + var(--pic-w)) * -1));
 }
 .onRight {
-  transform: translateX(calc(var(--w) / 2 - 4px)) rotateY(-90deg) translateX(var(--pic-at));
+  transform: translateX(calc(var(--w) / 2 - 1px)) rotateY(-90deg) translateX(var(--pic-at));
+}
+
+/* de frente a una pared, la otra queda detrás de la cámara: que no reciba el toque */
+.room[data-side='-1'] .onRight,
+.room[data-side='1'] .onLeft {
+  pointer-events: none;
 }
 
 /* el texto va hacia el lado cercano de la pared, donde se lee más grande */
@@ -132,8 +197,49 @@
   position: relative;
   height: var(--pic-h);
   overflow: hidden;
-  background: #e6e4e1;
-  box-shadow: 0 1.6svh 5svh rgb(0 0 0 / 0.28), 0 0.3svh 1svh rgb(0 0 0 / 0.2);
+  background: #1a1714;
+  backface-visibility: hidden;
+  transform: translateZ(var(--pop)); /* la sombra en la pared ya viene en la imagen */
+}
+/* La luz de los focos sobre la obra. De frente se retira y queda la portada tal cual */
+.picture::before,
+.picture::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.picture::before {
+  background: #0b0908;
+  opacity: 0;
+  animation: encender 1.3s 0.15s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+.picture::after {
+  background:
+    radial-gradient(70% 62% at 50% 26%, rgb(255 226 184 / 0.16), transparent),
+    radial-gradient(95% 105% at 50% 34%, transparent 45%, rgb(18 12 7 / 0.46));
+  transition: opacity 0.8s;
+}
+.room:not([data-side='0']) .picture::after {
+  opacity: 0;
+}
+/* el canto del bastidor, del lado que mira a la cámara */
+.edge {
+  position: absolute;
+  left: 0;
+  top: calc(var(--h) / -2 + var(--y));
+  width: var(--pop);
+  height: var(--pic-h);
+  backface-visibility: hidden;
+  background: linear-gradient(to bottom, #3a332b, #15120f 30%, #0b0908);
+  pointer-events: none;
+}
+.edgeLeft {
+  transform: translate3d(calc(var(--w) / -2), 0, calc(var(--pic-at) + var(--pic-w)));
+}
+.edgeRight {
+  transform: translate3d(calc(var(--w) / 2 - var(--pop)), 0, calc(var(--pic-at) + var(--pic-w)));
 }
 .picture .mural {
   position: absolute;
@@ -156,18 +262,22 @@
   transform: none;
 }
 .piece:focus-visible .picture {
-  outline: 0.6svh solid #000;
+  outline: 0.6svh solid #fff;
   outline-offset: 1svh;
 }
 
+.tags,
+.name {
+  backface-visibility: hidden;
+}
 .tags {
-  margin: 3.4svh 0 0;
+  margin: 6.4svh 0 0; /* por debajo de la sombra del cuadro */
   font-size: 2.3svh;
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 .name {
-  margin: 0.8svh 0 0;
+  margin: 0.4svh 0 0;
   font-weight: 400;
   font-size: 7svh;
   letter-spacing: -0.03em;
@@ -185,12 +295,31 @@
     --pic-w: 55svh;
     --pic-at: calc(var(--d) * 0.1);
   }
-  .piece {
+  .room {
     --y: 11svh;
   }
   .name {
     font-size: 5.4svh;
   }
+  /* aquí los focos caen casi rectos y el texto queda en la sombra del cuadro */
+  .piece {
+    color: #f6f1ea;
+  }
+  .bench {
+    --bw: 11svh;
+    --bl: 26svh;
+    --bh: 10.5svh;
+    --bz: 32svh;
+  }
+  .left { background-image: url('/proyectos/sala/cel/izquierda.webp'); }
+  .right { background-image: url('/proyectos/sala/cel/derecha.webp'); }
+  .back { background-image: url('/proyectos/sala/cel/fondo.webp'); }
+  .floor { background-image: url('/proyectos/sala/cel/piso.webp'); }
+  .ceiling { background-image: url('/proyectos/sala/cel/techo.webp'); }
+  .benchTop { background-image: url('/proyectos/sala/cel/banco_arriba.webp'); }
+  .benchFront { background-image: url('/proyectos/sala/cel/banco_frente.webp'); }
+  .benchLeft,
+  .benchRight { background-image: url('/proyectos/sala/cel/banco_lado.webp'); }
 }
 
 .leave {
@@ -215,17 +344,19 @@
   pointer-events: auto;
 }
 
+/* viñeta de cine, y abajo el piso se pierde en la sombra */
 .room::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 5svh;
+  inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgb(230 228 225 / 0), #e6e4e1);
+  background:
+    linear-gradient(to top, #0b0908, rgb(11 9 8 / 0.35) 4%, rgb(11 9 8 / 0) 11%),
+    radial-gradient(ellipse 78% 82% at 50% 48%, transparent 55%, rgb(8 6 4 / 0.5));
 }
 
-/* El suelo sigue un poco para que la sección siguiente aparezca sin tapar la sala */
+/* La sombra sigue un poco para que la sección siguiente aparezca sin tapar la sala */
 .after {
   height: 26vh;
-  background: #e6e4e1;
+  background: linear-gradient(to bottom, #0b0908, #000);
 }

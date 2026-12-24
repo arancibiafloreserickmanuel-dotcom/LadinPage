@@ -45,7 +45,7 @@ function PhoneWorld3D() {
     let disposed = false
     let cleanup = () => {}
 
-    ;(async () => {
+    const start = async () => {
       const THREE = await import('three')
       const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js')
       if (disposed) return
@@ -164,7 +164,7 @@ function PhoneWorld3D() {
       const tanH = Math.tan((FOV * Math.PI) / 360)
 
       let raf = 0, visible = true
-      let lastP = -1
+      let shown = '' // lo último dibujado: si nada cambió no se vuelve a dibujar
       let lastQ = -1
       let smooth = -1
       let lastT = performance.now()
@@ -209,11 +209,14 @@ function PhoneWorld3D() {
 
         beatRefs.current.forEach((el, i) => { if (el) el.style.opacity = String(p > P_ZOOM ? beatOpacity(q, BEATS[i]) : 0) })
         if (hintRef.current) hintRef.current.style.opacity = String(1 - clamp01(p / 0.05))
+        const next = `${p.toFixed(5)}|${lastKey}|${mount.clientWidth}x${mount.clientHeight}`
+        if (next === shown) return
+        shown = next
         renderer.render(scene, camera)
       }
       loop()
 
-      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (!visible) setSpaceScene(false); if (visible) { lastP = -1; lastKey = ''; smooth = -1; lastT = performance.now() } }, { rootMargin: '200px' })
+      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (!visible) setSpaceScene(false); if (visible) { shown = ''; lastKey = ''; smooth = -1; lastT = performance.now() } }, { rootMargin: '200px' })
       io.observe(box)
 
       cleanup = () => {
@@ -222,9 +225,16 @@ function PhoneWorld3D() {
         tex.dispose(); pm.dispose(); renderer.dispose()
         renderer.domElement.remove()
       }
-    })()
+    }
+    // el celular 3D pesa 12 MB: se descarga al acercarse, no al abrir la página
+    const near = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return
+      near.disconnect()
+      start()
+    }, { rootMargin: '400%' })
+    near.observe(box)
 
-    return () => { disposed = true; cleanup() }
+    return () => { disposed = true; near.disconnect(); cleanup() }
   }, [])
 
   return (

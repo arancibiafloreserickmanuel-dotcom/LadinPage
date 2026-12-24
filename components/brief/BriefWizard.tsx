@@ -17,6 +17,7 @@ import PrimaryButton from '@/components/ui/PrimaryButton'
 import BlossomPicker from '@/components/ui/BlossomPicker'
 import ColorSaver from '@/components/ui/ColorSaver'
 import ImportZone from '@/components/ui/ImportCard'
+import BackButton from '@/components/ui/BackButton'
 
 // Brief "Demo personalizada gratis": pantalla completa, una pregunta por pantalla,
 // la pregunta se escribe sola (como un chat de IA) y debajo aparece el control de
@@ -517,10 +518,10 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
       <div style={{ position: 'sticky', top: 0, zIndex: 2, background: BG }}>
         <div style={{ height: 4, background: LINE }}><div style={{ height: '100%', width: `${progress}%`, background: INK, transition: 'width 400ms ease' }} /></div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px max(16px, 4vw)' }}>
+          <BackButton onClick={onClose} />
           <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: MUTED, letterSpacing: '-0.01em' }}>
             {kind === 'step' ? `Pregunta ${idx + 1} de ${total}` : briefCopy.eyebrow}
           </span>
-          <button type="button" onClick={onClose} aria-label="Cerrar" style={{ border: `1px solid ${LINE}`, background: '#fff', width: 42, height: 42, borderRadius: '50%', cursor: 'pointer', fontSize: 18 }}>×</button>
         </div>
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '4vh max(20px, 6vw) 6vh', maxWidth: 1100, width: '100%', margin: '0 auto' }}>
@@ -589,7 +590,7 @@ export default function BriefWizard({ open, onClose }: { open: boolean; onClose:
               {step.body(a, set, true)}
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 36, flexWrap: 'wrap' }}>
                 <PrimaryButton size="lg" onClick={() => go(1)} disabled={!canNext}>Continuar</PrimaryButton>
-                {idx > 0 && <button type="button" onClick={() => go(-1)} style={{ border: 'none', background: 'transparent', color: MUTED, cursor: 'pointer', fontSize: '0.95rem' }}>← Atrás</button>}
+                {idx > 0 && <button type="button" onClick={() => go(-1)} style={{ border: 'none', background: 'transparent', color: MUTED, cursor: 'pointer', fontSize: '0.95rem' }}>← Anterior</button>}
                 {step.optional && <button type="button" onClick={() => go(1)} style={{ border: 'none', background: 'transparent', color: MUTED, cursor: 'pointer', fontSize: '0.95rem' }}>Omitir</button>}
                 <span style={{ color: MUTED, fontSize: '0.78rem' }}>o presiona Enter ↵</span>
               </div>

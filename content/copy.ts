@@ -42,9 +42,9 @@ export const categoriesCopy = {
 }
 
 export const navbarCopy = {
-  back:      '← Atrás',
   sound:     '∿',
-  menu:      'Hablemos',
+  talk:      'Hablemos',
+  menu:      'Menú',
   signIn:    'Iniciar sesión',
   categorias: 'Categorías',
   precios:    'Precios',

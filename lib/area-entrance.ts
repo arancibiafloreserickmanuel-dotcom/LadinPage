@@ -39,6 +39,7 @@ export async function enterArea(id: string, card: HTMLElement, go: () => void) {
     open: 1, // la portada no tiene nada más allá de sus bordes: solo se acerca
     zoom: 0.55,
     focus: info.focus,
+    speed: 2, // el mismo recorrido en la mitad de tiempo
   })
   return true
 }

@@ -15,7 +15,7 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (v: number) => { const t = clamp(v); return t * t * t * (t * (t * 6 - 15) + 10) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-export function enterProject({ canvas, view, from, start, go, side = -1, open = 0.66, zoom = 1, focus = [0, 0] }: {
+export function enterProject({ canvas, view, from, start, go, side = -1, open = 0.66, zoom = 1, focus = [0, 0], speed = 1 }: {
   canvas: HTMLCanvasElement
   view: DepthView
   /** Dónde está el cuadro en pantalla */
@@ -29,6 +29,8 @@ export function enterProject({ canvas, view, from, start, go, side = -1, open = 
   zoom?: number
   /** El objeto que queda nítido (-0.5…0.5 de la portada) */
   focus?: number[]
+  /** Acelera toda la transición sin cambiar su recorrido (2 = dura la mitad) */
+  speed?: number
 }) {
   const lag = side < 0 ? LAG : [LAG[1], LAG[0], LAG[3], LAG[2]]
   const path = location.pathname
@@ -64,7 +66,7 @@ export function enterProject({ canvas, view, from, start, go, side = -1, open = 
   const frame = (now: number) => {
     const dt = last ? (now - last) / 1000 : 0
     last = now
-    time += dt
+    time += dt * speed
     if (touch) {
       goal.x = Math.sin(time * 1.6) * 0.7
       goal.y = Math.cos(time * 1.2) * 0.3
@@ -85,8 +87,8 @@ export function enterProject({ canvas, view, from, start, go, side = -1, open = 
       go()
     }
     // la página nueva ya está debajo (o tarda demasiado): se desvanece
-    if (gone && out < 0 && (location.pathname !== path || time > HOLD + 8)) out = -dt
-    if (out >= 0 || (gone && location.pathname !== path)) out = Math.max(0, out) + Math.min(dt, 0.1)
+    if (gone && out < 0 && (location.pathname !== path || time > HOLD + 8 * speed)) out = -dt * speed
+    if (out >= 0 || (gone && location.pathname !== path)) out = Math.max(0, out) + Math.min(dt, 0.1) * speed
     const leave = out > 0 ? clamp((out - 0.15) / LEAVE) : 0
 
     const w = window.innerWidth

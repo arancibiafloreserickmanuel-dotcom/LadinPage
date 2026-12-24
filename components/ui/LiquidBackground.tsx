@@ -1,7 +1,8 @@
 'use client'
 
 // Fondo "líquido viscoso" (adaptación del efecto de cursor Viscous Liquid): simulación de fluido en WebGL
-// que arrastra y refracta una imagen al pasar el cursor. Se dibuja solo mientras está a la vista.
+// que arrastra y refracta una imagen al pasar el cursor. Se prepara al acercarse, se dibuja solo a la vista
+// y se detiene cuando el líquido se calma: sin cursor no gasta nada.
 import { useEffect, useRef } from 'react'
 
 const PARAMS = {
@@ -25,6 +26,7 @@ const PARAMS = {
   simResolution: 192,
   pressureIterations: 16,
 }
+const CALM = 6000 // ms sin cursor hasta que el líquido queda quieto
 
 const baseVert = /* glsl */ `
 uniform vec2 texelSize; varying vec2 vUv; varying vec2 vL; varying vec2 vR; varying vec2 vT; varying vec2 vB;
@@ -129,7 +131,7 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
     let disposed = false
     let cleanup = () => {}
 
-    ;(async () => {
+    const start = async () => {
       const THREE = await import('three')
       if (disposed) return
       let renderer: InstanceType<typeof THREE.WebGLRenderer>
@@ -290,6 +292,7 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
       // cursor (suavizado). Se escucha en el contenedor padre para que el texto encima no lo bloquee.
       const parent = host.parentElement ?? host
       const pointer = { tx: 0.5, ty: 0.5, x: 0.5, y: 0.5, px: 0.5, py: 0.5, inside: false, ready: false }
+      let wake = () => {} // se completa cuando ya hay imagen que dibujar
       const setTarget = (e: PointerEvent) => {
         const r = canvas.getBoundingClientRect()
         pointer.tx = (e.clientX - r.left) / r.width
@@ -297,6 +300,7 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
       }
       const onMove = (e: PointerEvent) => {
         setTarget(e); pointer.inside = true
+        wake()
         if (!pointer.ready) { pointer.x = pointer.px = pointer.tx; pointer.y = pointer.py = pointer.ty; pointer.ready = true }
       }
       const onLeave = () => { pointer.inside = false; pointer.ready = false }
@@ -315,10 +319,13 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
       displayMat.uniforms.uMedia.value = tex
       displayMat.uniforms.uMediaAspect.value = (tex.image as { width: number; height: number }).width / (tex.image as { width: number; height: number }).height
 
-      let raf = 0, visible = true, last = performance.now()
+      let raf = 0, visible = false, last = 0, until = performance.now() + 500
+      wake = () => {
+        until = performance.now() + CALM
+        if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame) }
+      }
       const frame = (now: number) => {
-        raf = requestAnimationFrame(frame)
-        if (!visible || document.hidden) { last = now; return }
+        raf = visible && now < until ? requestAnimationFrame(frame) : 0
         const dt = Math.min(Math.max((now - last) / 1000, 1 / 240), 1 / 30)
         last = now
         pointer.px = pointer.x; pointer.py = pointer.y
@@ -338,15 +345,16 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
         displayMat.uniforms.uVelocity.value = sim.velocity.read.texture
         blit(displayMat, null)
       }
-      raf = requestAnimationFrame(frame)
+      frame(performance.now())
       requestAnimationFrame(() => { canvas.style.opacity = '1' })
 
-      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting }, { rootMargin: '100px' })
+      const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '100px' })
       io.observe(host)
       const onResize = () => {
         renderer.setSize(host.clientWidth, host.clientHeight)
         displayMat.uniforms.uScreenAspect.value = host.clientWidth / Math.max(1, host.clientHeight)
         buildSim()
+        wake()
       }
       const ro = new ResizeObserver(onResize)
       ro.observe(host)
@@ -364,9 +372,16 @@ export default function LiquidBackground({ src = '/fondos/pines.webp' }: { src?:
         renderer.forceContextLoss()
         canvas.remove()
       }
-    })()
+    }
+    // Three.js, la simulación y la imagen solo se cargan cuando falta poco para verlo
+    const near = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return
+      near.disconnect()
+      start()
+    }, { rootMargin: '100px' })
+    near.observe(host)
 
-    return () => { disposed = true; cleanup() }
+    return () => { disposed = true; near.disconnect(); cleanup() }
   }, [src])
 
   return (
