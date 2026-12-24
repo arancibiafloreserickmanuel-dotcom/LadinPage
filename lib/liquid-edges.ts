@@ -155,7 +155,9 @@ export function liquidEdges(host: HTMLElement, items: Media[]) {
         if (el.style.clipPath) el.style.clipPath = ''
         continue
       }
-      el.style.clipPath = `inset(0px ${Math.min(right, r.width)}px 0px ${Math.min(left, r.width)}px)`
+      // donde no se corta se deja margen, para no recortar la sombra
+      const cut = (v: number) => (v > 0 ? `${Math.min(v, r.width)}px` : '-60px')
+      el.style.clipPath = `inset(-60px ${cut(right)} -60px ${cut(left)})`
       bind(source)
       gl.uniform4f(u.rect, x, y, r.width, r.height)
       const spare = r.height * 0.06 // el borde se abre un poco más que la imagen

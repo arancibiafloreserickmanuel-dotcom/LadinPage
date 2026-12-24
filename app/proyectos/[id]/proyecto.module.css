@@ -74,6 +74,23 @@
 .shot figcaption { flex: 0 0 auto; width: min(26vw, 340px); font-size: clamp(1rem, 1.5vw, 1.4rem); line-height: 1.5; letter-spacing: -0.01em; color: #14141c; }
 .gap { height: 12vh; }
 
+/* ── Mesa: la libreta se ve apoyada sobre madera (solo los proyectos con `table`) ── */
+/* el recorte deja la mesa fija a la pantalla sin que tape el pie de página */
+.tabletop { position: relative; clip-path: inset(0); }
+.table { position: fixed; top: 0; left: 0; right: 0; height: 100lvh; background-position: center; background-size: cover; }
+/* una lámpara desde arriba: centro suave y esquinas apagadas, para que no compita con las capturas */
+.table::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 80% at 50% 38%, rgba(20, 11, 6, 0.18), rgba(14, 8, 4, 0.66)); }
+.tabletop .wrap { z-index: 1; }
+.tabletop :is(.head h1, .summary, .facts ul, .design, .shot figcaption, .subtitle) { color: #f6efe4; }
+.tabletop :is(.label, .shot figcaption b) { color: #d3bfa6; }
+.tabletop .button { background: #f4ead8; color: #1c120b; }
+.tabletop .light { background: rgba(20, 11, 6, 0.45); box-shadow: inset 0 0 0 1px rgba(244, 234, 216, 0.55); color: #f6efe4; }
+/* sombra de cosa apoyada */
+.tabletop :is(.shot img, .video video, .logo) { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 18px 36px -8px rgba(0, 0, 0, 0.6); }
+.tabletop .logo { border-radius: 10px; }
+/* el nombre del menú va claro: la mezcla por diferencia lo volvía azulado sobre la madera */
+:global(body):has(.tabletop) :global(.nav-brand) { mix-blend-mode: normal !important; }
+
 @media (max-width: 899px), (orientation: portrait), (max-height: 520px) {
   .compactOnly { display: block !important; }
   .wrap, .still { display: block; height: auto; overflow: visible; padding: 88px 0 0; }
@@ -136,6 +153,8 @@
   .swipe .shot { flex: 0 0 auto; width: clamp(230px, calc(66svh * var(--w) / var(--h)), 320px); }
 
   .live { display: block; margin-top: 56px; text-align: center; }
+  .tabletop .facts li { background: rgba(244, 234, 216, 0.14); }
+  .tabletop :is(.video video, .shot img) { background: rgba(244, 234, 216, 0.1); }
   /* el desvanecido negro del bloque siguiente no llega a tapar nada */
   .gap { height: calc(22vh + 40px); }
 }

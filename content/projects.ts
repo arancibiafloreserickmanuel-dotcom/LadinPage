@@ -21,6 +21,8 @@ export interface Project {
   moreVideos?: string[]
   /** Ancho y alto de las capturas: reserva su sitio antes de que carguen. Más altas que anchas = en celular se pasan de lado */
   shape: [number, number]
+  /** Foto de una mesa de fondo dentro del proyecto: lo demás se ve apoyado encima, con letras claras */
+  table?: string
   /** Texto junto a cada imagen (mismo orden que images); vacío = espacio reservado */
   texts?: string[]
 }
@@ -66,6 +68,7 @@ export const projects: Project[] = [
     services: ['Diseño de interfaz', 'Web app instalable (PWA)', 'Pedidos, caja e inventario', 'Recetas y modo voz', 'Asistente con IA', 'Panel de administración'],
     design: 'Una libreta de café: papel, trazos de bolígrafo, resaltadores y notas pegadas, con hojas que se pasan al cambiar de pantalla. Está pensada para el personal que trabaja de pie y con prisa, sobre todo desde el celular, así que lo importante se ve grande y se toca fácil.',
     shape: [1274, 816],
+    table: '/proyectos/micelio/mesa.webp',
     images: ['/proyectos/micelio/01.webp','/proyectos/micelio/02.webp','/proyectos/micelio/03.webp','/proyectos/micelio/04.webp','/proyectos/micelio/05.webp','/proyectos/micelio/06.webp','/proyectos/micelio/07.webp','/proyectos/micelio/08.webp','/proyectos/micelio/09.webp','/proyectos/micelio/10.webp','/proyectos/micelio/11.webp','/proyectos/micelio/12.webp','/proyectos/micelio/13.webp'],
     texts: [
       'Resumen del dueño: lo que hay que atender hoy, cuánto se vendió y gastó, la plata por cobrar y las ventas de los últimos 7 días.',

@@ -101,6 +101,8 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
 
   return (
     <main style={{ background: '#f0f1fa' }}>
+      <div className={project.table ? styles.tabletop : undefined}>
+      {project.table && <div aria-hidden className={styles.table} style={{ backgroundImage: `url(${project.table})` }} />}
       <div ref={wrapRef} data-strip className={`${styles.wrap} ${reduceMotion ? styles.still : ''}`}>
         <div ref={trackRef} className={styles.track}>
 
@@ -169,9 +171,11 @@ export default function ProyectoDetalleClient({ project, next }: Props) {
         </div>
       </div>
 
+      <div className={styles.gap} />
+      </div>
+
       {open && <PhotoViewer photos={photos} start={open.index} from={open.from} onClose={closePhoto} />}
 
-      <div className={styles.gap} />
       {next
         ? <NextPageBlock nextSlug={next.id} nextName={next.name} href={`/proyectos/${next.id}`} />
         : <NextPageBlock nextSlug="contacto" nextName="Contáctanos" href="/contacto" />}
