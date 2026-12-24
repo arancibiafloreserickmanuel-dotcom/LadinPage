@@ -3,10 +3,12 @@
 import NextPageBlock from '@/components/NextPageBlock'
 import ParticlePortrait3D from '@/components/sections/ParticlePortrait3D'
 import HandHero from '@/components/sections/mano/HandHero'
+import AgentIntro from '@/components/sections/ser/AgentIntro'
 
 export default function NosotrosClient() {
   return (
     <main style={{ background: '#f0f1fa' }}>
+      <AgentIntro />
       <HandHero />
       <section
         className="grid grid-cols-1 lg:grid-cols-2 items-center"
